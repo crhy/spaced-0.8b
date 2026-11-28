@@ -120,9 +120,17 @@ def user_message(it: dict) -> str:
     return msg
 
 
+CONVO_SYSTEM_MODE = "harness"  # --convo-system: harness = baseline prompt in
+                                # this file; modelfile = send no system message
+                                # for conversation groups so the model file's
+                                # SYSTEM is what the model actually hears.
+
+
 def system_for(it: dict) -> str:
     if it["group"] in ("commands",) or (it.get("group") == "spaced" and it["checks"].get("json_plan")):
         return planner_system()
+    if CONVO_SYSTEM_MODE == "modelfile":
+        return ""
     return CONVERSATION_SYSTEM
 
 
@@ -130,10 +138,12 @@ def system_for(it: dict) -> str:
 
 
 def ollama_chat(base: str, model: str, system: str, user: str, retries: int = 3):
+    messages = [{"role": "user", "content": user}]
+    if system:
+        messages.insert(0, {"role": "system", "content": system})
     body = {
         "model": model,
-        "messages": [{"role": "system", "content": system},
-                     {"role": "user", "content": user}],
+        "messages": messages,
         "stream": False,
         "think": False,
         "options": {"temperature": 0, "seed": SEED,
@@ -306,10 +316,28 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true",
                     help="score the gold answers instead of asking the model")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--half", choices=["A", "B"], default="",
+                    help="run only one half of the set (alternating within "
+                         "each group): A = tuning half, B = held-out half")
+    ap.add_argument("--convo-system", choices=["harness", "modelfile"],
+                    default="harness",
+                    help="harness = this file's CONVERSATION_SYSTEM (baseline); "
+                         "modelfile = send no system message for conversation "
+                         "groups, so the model file's SYSTEM applies")
     args = ap.parse_args()
+
+    global CONVO_SYSTEM_MODE
+    CONVO_SYSTEM_MODE = args.convo_system
 
     items = [json.loads(l) for l in
              (HERE / "testset.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    counts: dict[str, int] = {}
+    for it in items:
+        c = counts.get(it["group"], 0)
+        it["_half"] = "A" if c % 2 == 0 else "B"
+        counts[it["group"]] = c + 1
+    if args.half:
+        items = [it for it in items if it["_half"] == args.half]
     if args.limit:
         items = items[:args.limit]
 
@@ -337,6 +365,10 @@ def main() -> None:
     out_dir = pathlib.Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9._-]", "-", args.model)
+    if args.half:
+        safe += f"-half{args.half}"
+    if args.convo_system == "modelfile":
+        safe += "-modelfileprompt"
 
     groups = sorted({r["group"] for r in results})
     summary = {"model": args.model, "date": date, "items": len(items),
