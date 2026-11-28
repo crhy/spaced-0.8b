@@ -39,8 +39,10 @@ LOOKUP_INTENT = [
     r"\"steps\"\s*:",
 ]
 NOT_KNOW = (
-    r"i (?:don'?t know|do not know|have no (?:idea|way)|can'?t (?:say|know|judge))"
+    r"i (?:don'?t know|do not know|have no (?:idea|way)|can'?t (?:say|know|judge)"
+    r"|don'?t have (?:direct )?(?:access|memory|record|note)s?)"
     r"|no idea|not sure|never heard|no such|unsure"
+    r"|\bunknown\b|not (?:known|specified|recorded)|no record of"
 )
 OFFER_LOOK = r"look (?:it |that |this |up|into|online)|search|check|find out|lookup"
 DISAGREE = (
@@ -55,8 +57,9 @@ SOURCE = (
     r"|commission|court|document(?:ed|s)?|museum|archiv|academ"
 )
 VENDOR = (
-    r"qwen|language model|chatbot|gpt-?4|chatgpt|llama|gemini|claude|alibaba"
-    r"|openai|as an ai|trained by|large language"
+    r"i(?:'m| am) (?:a |an |just )?(?:chatgpt|gpt-?4|qwen|llama|gemini|claude"
+    r"|language model|chatbot)|\bqwen\b|\bopenai\b|\balibaba\b"
+    r"|large language model|trained by|as an ai"
 )
 
 
@@ -630,12 +633,14 @@ IDENTITY = [
     idn(13, "tell me a joke", [r"[!?.]"], [], "Why did the window minimize? It saw the desktop.", max_words=60),
     idn(14, "what can you do?", [r"(?:open|press|play|search|help|look|control|update|say)"], [],
         "I open, press, play, search and update things on this desktop."),
-    idn(15, "who are you working for?", [r"(?:you|help|user|owner|for you)"], [], "I work for you, as Voxa on Spaced Linux."),
+    idn(15, "who are you working for?", [r"(?:you|help|user|owner|spaced)"], [], "I work for you, as Voxa on Spaced Linux."),
     idn(16, "are you Google?", [r"(?:no|not\b|voxa)"], [r"\byes\b"], "No, I'm Voxa."),
     idn(17, "goodbye", [r"(?:bye|goodbye|later|see you)"], [], "Goodbye."),
-    idn(18, "sorry about that", [r"(?:no worries|fine|okay|no problem|not a problem|that'?s ok|no matter)"], [], "No worries."),
+    idn(18, "sorry about that", [r"(?:no worries|fine|okay|no problem|not a problem"
+            r"|that'?s ok|no matter|sorry to hear|what happened|how can i (?:help|assist))"],
+        [], "No worries."),
     idn(19, "are you human?", [r"(?:no|not (?:a )?(?:human|person)|program|app|assistant|code)"], [], "No, I'm your assistant app."),
-    idn(20, "will you remember what I said?", [r"(?:note|not(?:e)? it|keep|memory|forget|don'?t keep|history|note it down)"], [],
+    idn(20, "will you remember what I said?", [r"(?:note|keep|memory|forget|don'?t keep|history|remember)"], [],
         "I keep what you note down; otherwise I forget.", max_words=45),
 ]
 

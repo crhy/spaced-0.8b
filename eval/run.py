@@ -135,6 +135,7 @@ def ollama_chat(base: str, model: str, system: str, user: str, retries: int = 3)
         "messages": [{"role": "system", "content": system},
                      {"role": "user", "content": user}],
         "stream": False,
+        "think": False,
         "options": {"temperature": 0, "seed": SEED,
                     "num_predict": NUM_PREDICT, "num_ctx": NUM_CTX},
     }
@@ -147,7 +148,11 @@ def ollama_chat(base: str, model: str, system: str, user: str, retries: int = 3)
         try:
             with urllib.request.urlopen(req, timeout=180) as resp:
                 data = json.loads(resp.read().decode())
-            return data.get("response", ""), (time.perf_counter() - started)
+            msg = data.get("message") or {}
+            text = msg.get("content") or ""
+            if not text:
+                text = msg.get("thinking") or ""
+            return text, (time.perf_counter() - started)
         except (urllib.error.URLError, OSError, ValueError) as exc:
             if attempt == retries - 1:
                 return f"__ERROR__ {exc}", 0.0
