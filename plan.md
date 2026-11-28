@@ -1,13 +1,13 @@
-# Spaced:0.5b — plan
+# Spaced:0.8b — plan
 
-A small, fast, plain-spoken language model for Voxa and Spaced Linux, built on an openly licensed 0.5B base.
+A small, fast, plain-spoken language model for Voxa and Spaced Linux, built on an openly licensed 0.8B base (the project targets Qwen3.5-0.8B; the plan was written for a 0.5B base and keeps the 0.5B comparisons).
 Status: planning. Nothing here is trained or released yet.
 
 ## 1. What it is for
 
 Voxa's default model on modest hardware. Two jobs, in this order of importance:
 
-1. **Commands** — open, press, find, control. Must stay instant. This is why the model is 0.5B.
+1. **Commands** — open, press, find, control. Must stay instant. This is why the model is under 1B.
 2. **Short spoken answers** — one or two sentences, from text Voxa has just looked up, with the source named.
 
 It is **not** an encyclopedia. A model this size holds few facts; anything factual is looked up first and the
@@ -29,7 +29,7 @@ model only words the answer. Every design choice below follows from that.
   user-editable list. The model summarises, attributes, and says when accounts disagree.
 - **Conduct is trained; knowledge is retrieved.** Fine-tuning teaches behaviour: short, direct, no refusals,
   no lectures, "let me look that up" when it has nothing. It does not try to teach history.
-- **One name, improving contents.** `spaced:0.5b` exists from stage 0 and gets better underneath.
+- **One name, improving contents.** `spaced:0.8b` exists from stage 0 and gets better underneath.
 
 ## 4. The test set (build this before anything else)
 
@@ -53,7 +53,7 @@ made-up-fact count on the lookup group, and **median and worst response time** o
 
 - qwen2.5:0.5b at 4-bit (today) and at 8-bit
 - Qwen2.5-0.5B-Instruct full precision (the fine-tuning base; Apache 2.0, 0.49B, 32k context)
-- Qwen3.5-0.8B (already on the workstation; quality unknown to us — test, do not assume)
+- Qwen3.5-0.8B (the current target; on this machine in Ollama as `qwen3.5-0.8b-q4km:latest`; quality unknown to us — test, do not assume)
 - one non-Chinese base of similar size (e.g. SmolLM2, Apache 2.0) for the political-slant comparison
 - Not a candidate: Qwen2.5-Coder-0.5B (capacity spent on code, not conversation)
 
@@ -61,7 +61,7 @@ Check each licence for redistribution before building on it.
 
 ## 6. Stages
 
-**Stage 0 — settings only (days).** An Ollama model file `spaced:0.5b` = base weights + our system prompt
+**Stage 0 — settings only (days).** An Ollama model file `spaced:0.8b` = base weights + our system prompt
 (identity, 1-2 sentences, look up anything factual), a few worked examples, low temperature, a hard reply cap,
 stop sequences. No training. Ships the name and most of the length fix.
 
@@ -87,18 +87,18 @@ this can cost general quality, so it is measured, not assumed.
 
 ## 7. Packaging, hosting and how Voxa gets it
 
-- Artifacts per release: `spaced-0.5b-<version>-Q4_K_M.gguf` (~400 MB) and `-Q8_0.gguf` (~530 MB), a model card,
+- Artifacts per release: `spaced-0.8b-<version>-Q4_K_M.gguf` (~530 MB, measured for Qwen3.5-0.8B in Ollama) and `-Q8_0.gguf` (~900 MB), a model card,
   the Ollama model file, SHA-256 sums, licence and NOTICE (Apache 2.0, crediting the base model).
-- Versions follow Spaced: month.year (`spaced:0.5b-10.26`), with `spaced:0.5b` pointing at the current one.
+- Versions follow Spaced: month.year (`spaced:0.8b-10.26`), with `spaced:0.8b` pointing at the current one.
 - Hosting options:
   1. **GitHub Releases on this repo** — same pattern as Voxa's face packs; checksums published; Voxa downloads the
      file directly and verifies it. Works with Voxa's llama.cpp backend with no account anywhere.
-  2. **Hugging Face model repo** — lets Ollama pull it as `hf.co/<owner>/spaced-0.5b-GGUF:Q4_K_M`.
-  3. **Ollama registry namespace** — `ollama pull <owner>/spaced:0.5b`.
+  2. **Hugging Face model repo** — lets Ollama pull it as `hf.co/<owner>/spaced-0.8b-GGUF:Q4_K_M`.
+  3. **Ollama registry namespace** — `ollama pull <owner>/spaced:0.8b`.
   4. A mirror on the Spaced site, so the model does not depend on one host.
   Recommendation: 1 as the source of truth, 2 as a convenience mirror, 4 when there is somewhere to put it.
 - In Voxa: the first-run welcome downloads the small model automatically today (`qwen2.5:0.5b`). It should fetch
-  `spaced:0.5b` instead, verify the checksum, register it with whichever backend is in use (llama.cpp file, or an
+  `spaced:0.8b` instead, verify the checksum, register it with whichever backend is in use (llama.cpp file, or an
   Ollama model created from the file), and fall back to the stock model if the download fails. Updates are offered,
   never forced; the previous file is kept until the new one has loaded once.
 
@@ -106,7 +106,7 @@ this can cost general quality, so it is measured, not assumed.
 
 - Default or opt-in: is the unrestricted model what every Spaced install gets, or a labelled choice?
 - Which base wins the comparison in section 5.
-- Whether 0.5B stays the only size, or Voxa picks a larger model on capable machines (as it now does for Whisper).
+- Whether 0.8B stays the only size, or Voxa picks a larger model on capable machines (as it now does for Whisper).
 - Where the mirror lives, and whether Hugging Face is acceptable as a host at all.
 - Public or private repo, and when.
 
