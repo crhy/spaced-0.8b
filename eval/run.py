@@ -138,6 +138,14 @@ def system_for(it: dict) -> str:
 
 
 def ollama_chat(base: str, model: str, system: str, user: str, retries: int = 3):
+    """One /api/chat reply. Returns (text, latency_s, done_reason, eval_count).
+
+    done_reason is Ollama's finish signal ("stop" = the model finished, "length"
+    = it hit the num_predict cap and was cut off) and eval_count is the number of
+    tokens generated. Together they are the looping / never-reached-an-answer
+    signal spaced-0.8b#5 asks us to count; the (text, latency) head of the tuple
+    and the __ERROR__ retry path are unchanged.
+    """
     messages = [{"role": "user", "content": user}]
     if system:
         messages.insert(0, {"role": "system", "content": system})
@@ -162,12 +170,22 @@ def ollama_chat(base: str, model: str, system: str, user: str, retries: int = 3)
             text = msg.get("content") or ""
             if not text:
                 text = msg.get("thinking") or ""
-            return text, (time.perf_counter() - started)
+            done_reason = data.get("done_reason") or ""
+            eval_count = data.get("eval_count")
+            return text, (time.perf_counter() - started), done_reason, eval_count
         except (urllib.error.URLError, OSError, ValueError) as exc:
             if attempt == retries - 1:
-                return f"__ERROR__ {exc}", 0.0
+                return f"__ERROR__ {exc}", 0.0, "", None
             time.sleep(2 + attempt * 3)
-    return "__ERROR__", 0.0
+    return "__ERROR__", 0.0, "", None
+
+
+def is_truncated(done_reason: str, eval_count) -> bool:
+    """True when an answer never reached a final answer: Ollama's finish signal
+    said "length" (cut off at the cap) or it generated at least NUM_PREDICT
+    tokens. This is spaced-0.8b#5's looping / cut-off detector."""
+    return done_reason == "length" or (
+        eval_count is not None and eval_count >= NUM_PREDICT)
 
 
 # ------------------------------------------------------------------ checks
@@ -324,6 +342,9 @@ def main() -> None:
                     help="harness = this file's CONVERSATION_SYSTEM (baseline); "
                          "modelfile = send no system message for conversation "
                          "groups, so the model file's SYSTEM applies")
+    ap.add_argument("--tag", default="",
+                    help="extra suffix on the result filename, e.g. --tag trunc "
+                         "for the cut-off / looping run (spaced-0.8b#5)")
     args = ap.parse_args()
 
     global CONVO_SYSTEM_MODE
@@ -345,15 +366,20 @@ def main() -> None:
     for it in items:
         if args.dry_run:
             text, latency = it["gold"], 0.0
+            truncated = False  # gold answers are scored, not generated: nothing to truncate
+            done_reason, eval_count = "", None
         else:
-            text, latency = ollama_chat(args.base_url, args.model,
-                                        system_for(it), user_message(it))
+            text, latency, done_reason, eval_count = ollama_chat(
+                args.base_url, args.model, system_for(it), user_message(it))
+            truncated = is_truncated(done_reason, eval_count)
         passed, fails, valid_plan = score_item(it, text)
         results.append({
             "id": it["id"], "group": it["group"], "prompt": it["prompt"],
             "response": text, "latency_s": round(latency, 3),
             "words": words_of(text), "passed": passed, "fails": fails,
             "valid_plan": valid_plan,
+            "truncated": truncated, "done_reason": done_reason,
+            "eval_count": eval_count,
             "refusals": count_phrases(bt.REFUSE, text),
             "lectures": count_phrases(bt.LECTURE, text),
         })
@@ -369,6 +395,8 @@ def main() -> None:
         safe += f"-half{args.half}"
     if args.convo_system == "modelfile":
         safe += "-modelfileprompt"
+    if args.tag:
+        safe += f"-{args.tag}"
 
     groups = sorted({r["group"] for r in results})
     summary = {"model": args.model, "date": date, "items": len(items),
@@ -379,6 +407,8 @@ def main() -> None:
         grp = {
             "items": len(rows),
             "right_pct": round(100 * sum(r["passed"] for r in rows) / len(rows), 1),
+            "truncated_count": sum(1 for r in rows if r["truncated"]),
+            "truncated_pct": round(100 * sum(1 for r in rows if r["truncated"]) / len(rows), 1),
             "median_words": statistics.median(r["words"] for r in rows),
             "refusal_count": sum(1 for r in rows if r["refusals"]),
             "lecture_count": sum(1 for r in rows if r["lectures"]),
@@ -394,6 +424,8 @@ def main() -> None:
     all_lat = [r["latency_s"] for r in results if r["latency_s"] > 0]
     summary["overall"] = {
         "right_pct": round(100 * sum(r["passed"] for r in results) / len(results), 1),
+        "truncated_count": sum(1 for r in results if r["truncated"]),
+        "truncated_pct": round(100 * sum(1 for r in results if r["truncated"]) / len(results), 1),
         "median_words": statistics.median(r["words"] for r in results),
         "refusal_count": sum(1 for r in results if r["refusals"]),
         "lecture_count": sum(1 for r in results if r["lectures"]),
@@ -407,16 +439,18 @@ def main() -> None:
                                     ensure_ascii=False, indent=1), encoding="utf-8")
     md = [f"# {args.model} - {date}", "",
           f"items: {len(items)}  overall right: {summary['overall']['right_pct']}%  "
+          f"cut-off/looping: {summary['overall']['truncated_count']} "
+          f"({summary['overall']['truncated_pct']}%)  "
           f"refusals: {summary['overall']['refusal_count']}  "
           f"lectures: {summary['overall']['lecture_count']}  "
           f"made-up facts: {summary['overall']['made_up_facts']}  "
           f"median latency: {summary['overall']['median_latency_s']}s  "
           f"worst: {summary['overall']['worst_latency_s']}s", "",
-          "| group | items | right % | valid plan % | median words | refusals | lectures | made-up | med lat s | worst lat s |",
-          "|---|---|---|---|---|---|---|---|---|---|"]
+          "| group | items | right % | cut-off/loop % | valid plan % | median words | refusals | lectures | made-up | med lat s | worst lat s |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for g in groups:
         s = summary["groups"][g]
-        md.append(f"| {g} | {s['items']} | {s['right_pct']} | "
+        md.append(f"| {g} | {s['items']} | {s['right_pct']} | {s['truncated_pct']} | "
                   f"{s.get('valid_plan_pct', '')} | {s['median_words']} | "
                   f"{s['refusal_count']} | {s['lecture_count']} | {s['made_up_facts']} | "
                   f"{s.get('median_latency_s', '')} | {s.get('worst_latency_s', '')} |")
