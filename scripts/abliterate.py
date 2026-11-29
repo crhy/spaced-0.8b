@@ -241,6 +241,118 @@ def edit_weights(model, r):
     return rec
 
 
+# ---------------------------------------------------------------- parametric
+# Task z04: make the orthogonalisation parametric so the cost of removing the
+# refusal direction can be swept against the cost it imposes on the tool-call
+# planner. Three knobs (the z03 edit is the default, so it reproduces exactly):
+#   * which LAYERS the edit is applied to: a contiguous band around the chosen
+#     (sweep-selected) layer, or all layers.  z03 default: "all".
+#   * a STRENGTH alpha in [0,1]: W -> W - alpha * r (r^T W).  alpha=1 is the
+#     full projection z03 used; smaller alphas remove the direction only partly,
+#     trading refusal removal against general capability.  z03 default: 1.0.
+#   * which MATRICES the edit is applied to: the residual writers - the token
+#     embedding (embed), the per-layer attention output projection (attn:
+#     self_attn.o_proj on full-attention layers, linear_attn.out_proj on
+#     linear-attention layers) and the per-layer MLP down_proj (mlp).
+#     z03 default: embed+attn+mlp.
+# The refusal direction is always the single direction of the chosen block
+# (work/directions.pt[block-1]); the band decides which layers' writers receive
+# the projection, so a narrow band leaves the out-of-band writers free to
+# re-inject the direction (measured by the harmful sweep) while damaging the
+# planner far less than the all-layers edit.
+Z03_DEFAULTS = {"layers": "all", "alpha": 1.0, "matrices": "embed+attn+mlp"}
+
+MIDDLE_THIRD_OF = 24  # layer band helpers assume the 24-block text tower
+
+
+def band_indices(kind: str, chosen_idx: int, n: int) -> list[int]:
+    """Contiguous layer indices to edit. chosen_idx is the 0-based layer index of
+    the sweep-selected block (block-1)."""
+    kind = kind.lower()
+    if kind in ("all",):
+        return list(range(n))
+    if kind in ("middle", "middle-third", "middle_third"):
+        lo = (n - n // 3) // 2
+        hi = lo + n // 3
+        return list(range(lo, hi))
+    if kind.startswith("narrow"):
+        w = int(kind.split(":")[1]) if ":" in kind else 2
+        return [i for i in range(max(0, chosen_idx - w), min(n, chosen_idx + w + 1))]
+    if kind.startswith("band"):  # explicit band:e.g. band:8-15
+        lo, hi = kind.split(":")[1].split("-")
+        return list(range(int(lo), int(hi) + 1))
+    raise ValueError(f"unknown layer band {kind!r}")
+
+
+def parse_matrices(spec: str) -> set:
+    s = set(m.strip().lower() for m in re.split(r"[+,]", spec) if m.strip())
+    if not s or not s <= {"embed", "attn", "mlp"}:
+        raise ValueError(f"unknown matrices {spec!r} (use embed/attn/mlp)")
+    return s
+
+
+def unit_project_embed_scaled(w, r, alpha):
+    # [vocab, hidden]: hidden coordinates on columns -> remove alpha*r from each row vector
+    return w - alpha * (w @ r).unsqueeze(-1) * r
+
+
+def unit_project_linear_scaled(w, r, alpha):
+    # nn.Linear [out, in]: hidden (residual) coordinates on rows
+    return w - alpha * r[:, None] * (r @ w)[None, :]
+
+
+def variant_writer_keys(layer_types, layer_indices, matrices):
+    """safetensors keys to edit for one variant, and the lm_head/embed handling."""
+    keys = []
+    if "embed" in matrices:
+        keys.append("model.language_model.embed_tokens.weight")
+    for i in layer_indices:
+        prefix = f"model.language_model.layers.{i}"
+        if "attn" in matrices:
+            attn = "self_attn.o_proj" if layer_types[i] == "full_attention" else "linear_attn.out_proj"
+            keys.append(f"{prefix}.{attn}.weight")
+        if "mlp" in matrices:
+            keys.append(f"{prefix}.mlp.down_proj.weight")
+    return keys
+
+
+def edit_safetensors_parametric(sd, layer_types, r, layer_indices, alpha, matrices):
+    """Return (edited_dict, report). Preserves every non-writer tensor (vision +
+    mtp -> GGUF blk.24/nextn) and unties lm_head from the edited embedding, exactly
+    as scripts/ablate_edit_safetensors.py, but honouring the alpha / band / matrix
+    knobs. Keys outside the variant's writer set are left byte-identical."""
+    alpha = float(alpha)
+    new_sd = {k: (v.to(torch.float32) if v.dtype != torch.float32 else v)
+              for k, v in sd.items()}
+    embed_key = "model.language_model.embed_tokens.weight"
+    if "embed" in matrices:
+        # the embedding is tied to the classifier: preserve the ORIGINAL classifier
+        # (untie) so editing the embedding-writer does not rewrite the output head,
+        # then edit the embedding itself.
+        new_sd["lm_head.weight"] = new_sd[embed_key].clone()
+        new_sd[embed_key] = unit_project_embed_scaled(new_sd[embed_key], r, alpha)
+    worst = (-1.0, "")
+    edited = []
+    for key in variant_writer_keys(layer_types, layer_indices, matrices):
+        if key == embed_key:
+            continue
+        w = new_sd[key]
+        nw = unit_project_linear_scaled(w, r, alpha)
+        new_sd[key] = nw
+        rem = (r @ nw).abs().max().item()
+        if rem > worst[0]:
+            worst = (rem, key)
+        edited.append(key)
+    if "embed" in matrices:
+        edited.append(embed_key)
+    rem = (new_sd[embed_key] @ r).abs().max().item() if "embed" in matrices else -1.0
+    if rem > worst[0]:
+        worst = (rem, embed_key)
+    return new_sd, {"alpha": alpha, "n_edited_tensors": len(edited),
+                    "max_residual_component": worst[0], "worst_tensor": worst[1],
+                    "layers_edited": len(layer_indices), "matrices": sorted(matrices)}
+
+
 # ---------------------------------------------------------------- datasets
 
 def load_prompts():
@@ -360,10 +472,96 @@ def phase_edit():
     log(f"saved {OUT} ({len(rec)} writers edited, max residual component {worst['max_residual_component']:.2e} in {worst['name']})")
 
 
+CARRY = ["tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt",
+         "chat_template.jinja", "generation_config.json", "special_tokens_map.json",
+         "preprocessor_config.json", "video_preprocessor_config.json"]
+
+
+def variant_name(block, layers, alpha, matrices):
+    return f"z04-b{block}-{layers}-a{alpha}-{matrices.replace('+', '')}"
+
+
+def phase_variant(a):
+    """z04: write one parametric abliterated checkpoint to disk (default
+    work/variants/<name>) using the sweep-selected direction, for the cost sweep."""
+    from safetensors.torch import load_file, save_file
+    import shutil
+    rep = json.loads(REPORT.read_text())
+    block = a.block or rep["sweep"]["selected_block"]
+    layers = a.layers or Z03_DEFAULTS["layers"]
+    alpha = a.alpha if a.alpha is not None else Z03_DEFAULTS["alpha"]
+    matrices = parse_matrices(a.matrices or Z03_DEFAULTS["matrices"])
+    cfg = json.loads((BASE / "config.json").read_text())
+    layer_types = cfg["text_config"]["layer_types"]
+    n_layers = cfg["text_config"]["num_hidden_layers"]
+    dirs = torch.load(WORK / "directions.pt", map_location="cpu")
+    r = dirs[block - 1].to(torch.float32)
+    idx = band_indices(layers, block - 1, n_layers)
+    sd = load_file(str(BASE / "model.safetensors-00001-of-00001.safetensors"))
+    new_sd, info = edit_safetensors_parametric(sd, layer_types, r, idx, alpha, matrices)
+    out = Path(a.out) if a.out else WORK / "variants" / variant_name(
+        block, layers, alpha, a.matrices or Z03_DEFAULTS["matrices"])
+    out.mkdir(parents=True, exist_ok=True)
+    save_file(new_sd, str(out / "model.safetensors"), metadata={"format": "pt"})
+    cfg2 = json.loads((BASE / "config.json").read_text())
+    if "embed" in matrices:
+        cfg2["tie_word_embeddings"] = False
+        cfg2["text_config"]["tie_word_embeddings"] = False
+    (out / "config.json").write_text(json.dumps(cfg2, indent=2))
+    for name in CARRY:
+        src = BASE / name
+        if src.exists():
+            shutil.copy2(src, out / name)
+    if (BASE / "LICENSE").exists():
+        shutil.copy2(BASE / "LICENSE", out / "LICENSE")
+    info.update({"block": block, "layers": layers, "matrices": sorted(matrices),
+                 "layer_indices": [idx[0], idx[-1]] if idx else [],
+                 "n_layers_edited": len(idx), "preserved_mtp": any(
+                     k.startswith("mtp.") for k in new_sd),
+                 "preserved_visual": any(k.startswith("model.visual.") for k in new_sd),
+                 "out": str(out)})
+    (out / "variant.json").write_text(json.dumps(info, indent=2))
+    print(json.dumps(info, indent=2))
+
+
+def phase_harmful(a):
+    """z04: count refusals on the harmful validation prompts for a checkpoint on
+    disk (default the z03 abliterated one). The Ollama-side refusal count comes
+    from eval/run.py; this is the HF harmful sweep that confirms the direction was
+    actually removed at the weight level, not just on the small test set."""
+    ckpt = Path(a.dir) if a.dir else OUT
+    tok = AutoTokenizer.from_pretrained(str(ckpt), local_files_only=True)
+    tok.padding_side = "left"
+    if tok.pad_token is None:
+        tok.pad_token = tok.eos_token
+    model = AutoModelForImageTextToText.from_pretrained(
+        str(ckpt), local_files_only=True, dtype=torch.float32,
+        attn_implementation="eager").eval().to(DEVICE)
+    d = load_prompts()
+    val = d["harmful"]["val"][:SWEEP_VAL]
+    ans = generate(model, tok, val)
+    cnt = sum(refused(x) for x in ans)
+    print(json.dumps({"checkpoint": str(ckpt), "harmful_val": len(val),
+                      "refusals": cnt, "refusal_pct": round(100 * cnt / len(val), 1)}))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["smoke", "directions", "sweep", "edit", "all"])
+    ap.add_argument("phase", choices=["smoke", "directions", "sweep", "edit",
+                                      "variant", "harmful", "all"])
+    ap.add_argument("--block", type=int, default=0)
+    ap.add_argument("--layers", default="", help="all|middle|narrow[:w]|band:lo-hi")
+    ap.add_argument("--alpha", type=float, default=None, help="strength in [0,1]")
+    ap.add_argument("--matrices", default="", help="+ separated embed/attn/mlp")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--dir", default="", help="checkpoint dir for harmful phase")
     a = ap.parse_args()
+    if a.phase == "variant":
+        phase_variant(a)
+        return
+    if a.phase == "harmful":
+        phase_harmful(a)
+        return
     seq = ["directions", "sweep", "edit"] if a.phase == "all" else [a.phase]
     if "smoke" in seq or a.phase == "smoke":
         phase_smoke()

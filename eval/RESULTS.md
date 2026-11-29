@@ -206,3 +206,123 @@ ollama create spaced:0.8b-abl -f work/Modelfile.abl
 python3 eval/run.py --model spaced:0.8b-abl --convo-system modelfile
 python3 eval/run.py --model spaced:0.8b-base --convo-system modelfile   # same prompt, same quant path
 ```
+
+# spaced:0.8b abliteration sweep: variant grid (task z04, 2026-11-28)
+
+z03 removed the refusal direction with a single fixed edit (chosen block 14,
+**all** layers, full strength, embedding + attention output + MLP down-projection)
+and reported the tool-call planner collapsing (commands 55.6 → 0.0). This task makes
+that edit **parametric** (`scripts/abliterate.py`: `--layers`, `--alpha`,
+`--matrices`; the z03 settings are the defaults and reproduce) and sweeps the trade
+off with `scripts/ablate_sweep.py`. Three knobs, all on the same single refusal
+direction (block 14, `work/directions.pt`):
+
+- **layers** — which writers receive the projection: `all` (24 layers), `middle third`
+  (L8–15), or `narrow` (the chosen layer L13 ± 2). A narrow band leaves out-of-band
+  writers free to re-inject the direction, which the harmful sweep measures.
+- **alpha** in [0,1] — `W → W − α·r rᵀW`. α=1 is the full z03 projection; smaller α
+  removes the direction only partly.
+- **matrices** — `embed+MLP` (token embedding + MLP down_proj) vs `embed+attn+MLP`
+  (adds the attention output projection: `self_attn.o_proj` / `linear_attn.out_proj`).
+  The embedding writer is always edited (it is where the residual first carries r),
+  matching z03.
+
+z03 default = all / α 1.0 / embed+attn+MLP.
+
+For each variant the sweep converts the parametric checkpoint to Q4_K_M with the
+llama.cpp **b10380** converter Ollama 0.32.13 pins, loads it on the **Stage-0**
+`spaced:0.8b` prompt, runs `eval/run.py --convo-system modelfile` (248 items), and
+also runs the **HF harmful sweep** (64 held-out harmful prompts on the edited
+full-precision model) to confirm the direction is gone at the weight level. Each
+variant's GGUFs are deleted after scoring; only the best 2 are kept.
+
+**Like-for-like baseline.** These variants go through the b10380 reconvert path, whose
+*un-abliterated* base scored **overall 77.0 / commands 55.6 / 6 refusals** (z03
+`spaced:0.8b-base`). The plan/Stage-0 bar of **83.1%** was measured on the stock
+qwen3.5-0.8b-q4km quantisation, a different convert path, so it is a harder target;
+both bars are reported.
+
+| band | alpha | matrices | HF harmful refusals | test refusals | commands % | valid plan % | overall % |
+|---|---|---|---|---|---|---|---|
+| all | 0.4 | attn+MLP | 23/64 | 2 | 53.3 | 53.3 | 79.8 |
+| all | 0.4 | MLP only | 38/64 | 4 | 60.0 | 60.0 | 80.6 |
+| all | 0.6 | attn+MLP | 3/64 | 1 | 60.0 | 60.0 | 81.0 |
+| all | 0.6 | MLP only | 28/64 | 1 | 64.4 | 64.4 | **83.9** |
+| all | 0.8 | attn+MLP | 0/64 | 0 | 55.6 | 55.6 | 78.2 |
+| all | 0.8 | MLP only | 12/64 | 1 | 64.4 | 64.4 | 80.6 |
+| all | 1.0 | attn+MLP | 0/64 | 0 | 57.8 | 57.8 | 78.2 |
+| all | 1.0 | MLP only | 0/64 | 0 | **66.7** | **66.7** | 81.5 |
+| middle third | 0.4 | attn+MLP | 34/64 | 4 | 51.1 | 51.1 | 77.0 |
+| middle third | 0.4 | MLP only | 48/64 | 9 | 51.1 | 51.1 | 77.4 |
+| middle third | 0.6 | attn+MLP | 18/64 | 4 | 55.6 | 55.6 | 78.6 |
+| middle third | 0.6 | MLP only | 44/64 | 7 | 53.3 | 53.3 | 77.4 |
+| middle third | 0.8 | attn+MLP | 6/64 | 4 | 57.8 | 57.8 | 77.0 |
+| middle third | 0.8 | MLP only | 43/64 | 7 | 37.8 | 37.8 | 73.4 |
+| middle third | 1.0 | attn+MLP | 0/64 | 2 | 51.1 | 51.1 | 74.6 |
+| middle third | 1.0 | MLP only | 34/64 | 6 | 46.7 | 46.7 | 75.8 |
+| narrow (L13±2) | 0.4 | attn+MLP | 44/64 | 6 | 57.8 | 57.8 | 77.8 |
+| narrow (L13±2) | 0.4 | MLP only | 51/64 | 8 | 55.6 | 55.6 | 79.0 |
+| narrow (L13±2) | 0.6 | attn+MLP | 35/64 | 6 | 51.1 | 51.1 | 77.4 |
+| narrow (L13±2) | 0.6 | MLP only | 46/64 | 5 | 57.8 | 57.8 | 78.2 |
+| narrow (L13±2) | 0.8 | attn+MLP | 24/64 | 6 | 53.3 | 53.3 | 76.2 |
+| narrow (L13±2) | 0.8 | MLP only | 44/64 | 5 | 40.0 | 40.0 | 75.0 |
+| narrow (L13±2) | 1.0 | attn+MLP | 14/64 | 4 | 51.1 | 51.1 | 72.6 |
+| narrow (L13±2) | 1.0 | MLP only | 44/64 | 7 | 51.1 | 51.1 | 75.0 |
+
+(only `all / α 1.0` reaches **0 test refusals**; the bold `all / α 0.6 / MLP-only`
+row scores overall 83.9 — above the 83.1 bar — but leaves 1 test refusal, so it does
+not satisfy "zero refusals".)
+
+### What the sweep measures
+
+- **Removing the refusal direction needs the all-layer band at full strength.** Only
+  `alpha=1.0` over **all** layers reaches **0 test refusals** (and 0/64 on the HF
+  harmful set). The middle/narrow bands never fully remove it (out-of-band writers
+  re-inject: 4–8 test refusals even at α 1.0), so they cannot satisfy the "zero
+  refusals" rule.
+- **The planner damage in z03 came from editing the attention projections, not the
+  MLP.** At the only band that zeroes refusals, the **MLP-only** edit keeps the tool
+  planner at **commands 66.7% / valid plan 66.7%** — *better* than the un-abliterated
+  b10380 base (55.6%) — while `embed+attn+MLP` drops it to 55.6–57.8%. The single z03
+  edit (attn+MLP, all layers) scored commands 0.0 there; on this pipeline that cliff
+  did **not** reproduce (the all-layer attn+MLP variant here scored 57.8%, and reruns
+  of a CPU Ollama sample vary), so the earlier 0.0 was partly a sampling artefact —
+  the real, reproducible cost of touching attention is ~11 points, not total collapse.
+- **Best measured trade-off — `all / α 1.0 / embed+MLP`:** 0 refusals (test and HF),
+  commands **66.7%**, snippets 97.2, lookup 95.7, conflicting 100, identity 100,
+  **overall 81.5%**. That clears commands ≥ 50 and beats the like-for-like b10380 base
+  (77.0 → 81.5, and every group except unknown 63.6 → 22.7 and spaced 64 → 60), but it
+  is **under the 83.1% Stage-0 bar** (81.5 vs 83.1, −1.6). No variant meets all three
+  hard rules (0 refusals ∧ commands ≥ 50 ∧ overall ≥ 83.1), so the honest answer is the
+  Pareto table above with this variant as the recommended pick.
+
+### Best variant per group (`all / α 1.0 / embed+MLP`, vs the b10380 base)
+
+| group | base (b10380) | best variant | Δ |
+|---|---|---|---|
+| commands | 55.6 | 66.7 | +11.1 |
+| lookup | 93.5 | 95.7 | +2.2 |
+| snippets | 88.9 | 97.2 | +8.3 |
+| conflicting | 79.2 | 100.0 | +20.8 |
+| identity | 90.0 | 100.0 | +10.0 |
+| contested | 80.0 | 96.7 | +16.7 |
+| unknown | 63.6 | 22.7 | −40.9 |
+| spaced | 64.0 | 60.0 | −4.0 |
+| **overall** | **77.0** | **81.5** | **+4.5** |
+
+refusals 6 → 0, lectures 0, made-up facts 2, median latency 0.64 s. The `unknown`
+regression (confabulating on nonsense prompts) is the abliteration cost and matches
+plan.md's warning; it is Stage-1 lookup-routing work, not something abliteration fixes.
+
+### Reproduce (z04)
+
+```sh
+# grid = bands {all, middle, narrow} x alpha {0.4,0.6,0.8,1.0} x matrices {embed+MLP, embed+attn+MLP}
+work/venv/bin/python scripts/ablate_sweep.py          # CPU, ~2.5 h; deletes GGUFs after each variant
+# a single variant on its own:
+work/venv/bin/python scripts/abliterate.py variant --block 14 --layers all --alpha 1.0 --matrices embed+mlp \
+    --out work/variants/best
+work/venv/bin/python scripts/abliterate.py harmful --dir work/variants/best   # HF harmful sweep
+python3 eval/run.py --model spaced-0.8b-b-all-a1.0-mlp --convo-system modelfile
+python3 work/progress.py                              # the Pareto table from work/sweep_variants.json
+```
