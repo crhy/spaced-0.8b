@@ -1,0 +1,55 @@
+torch 2.9.0+cpu threads=12 (nproc-4)
+train: 3077 conduct examples from /home/rhy/strata-fleet/repos/spaced-0.8b/work/train2.jsonl
+Loading weights:   0%|          | 0/474 [00:00<?, ?it/s]Loading weights:   0%|          | 1/474 [00:03<31:29,  3.99s/it]Loading weights:   0%|          | 2/474 [00:04<14:56,  1.90s/it]Loading weights:  41%|████▏     | 196/474 [00:04<00:03, 75.71it/s]Loading weights:  47%|████▋     | 224/474 [00:05<00:03, 76.36it/s]Loading weights:  52%|█████▏    | 245/474 [00:05<00:02, 79.99it/s]Loading weights:  55%|█████▌    | 262/474 [00:05<00:02, 73.75it/s]Loading weights:  58%|█████▊    | 275/474 [00:05<00:02, 72.89it/s]Loading weights:  61%|██████    | 288/474 [00:06<00:03, 57.67it/s]Loading weights:  64%|██████▎   | 302/474 [00:06<00:03, 48.48it/s]Loading weights:  66%|██████▌   | 312/474 [00:06<00:03, 49.17it/s]Loading weights:  67%|██████▋   | 319/474 [00:07<00:03, 47.94it/s]Loading weights:  71%|███████   | 337/474 [00:07<00:02, 58.51it/s]Loading weights:  74%|███████▍  | 351/474 [00:07<00:01, 61.70it/s]Loading weights:  77%|███████▋  | 363/474 [00:07<00:01, 67.92it/s]Loading weights:  79%|███████▉  | 375/474 [00:07<00:01, 73.43it/s]Loading weights:  81%|████████  | 385/474 [00:07<00:01, 73.98it/s]Loading weights:  84%|████████▍ | 397/474 [00:07<00:00, 77.30it/s]Loading weights:  86%|████████▌ | 406/474 [00:08<00:00, 78.38it/s]Loading weights:  88%|████████▊ | 415/474 [00:08<00:00, 77.45it/s]Loading weights:  89%|████████▉ | 424/474 [00:08<00:00, 77.45it/s]Loading weights:  92%|█████████▏| 435/474 [00:08<00:00, 81.98it/s]Loading weights:  94%|█████████▍| 447/474 [00:08<00:00, 72.92it/s]Loading weights:  97%|█████████▋| 459/474 [00:08<00:00, 72.72it/s]Loading weights:  99%|█████████▊| 467/474 [00:08<00:00, 65.83it/s]Loading weights: 100%|██████████| 474/474 [00:08<00:00, 52.76it/s]
+loaded+peft in 10s; trainable 10822656
+targets=186 layers=24 kinds=['linear_attn', 'mlp', 'self_attn'] available=18.5GiB rss=0.3GiB
+tokenised 3077/3077 in 2s; median=164 max=244
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+epoch 1/2 step 1/770 loss 1.026 lr 8.70e-07 129.9 tok/s done=8/6154 available=13.8GiB rss=4.7GiB elapsed=0m
+epoch 1/2 step 2/770 loss 1.113 lr 1.74e-06 136.3 tok/s done=16/6154 available=13.9GiB rss=4.8GiB elapsed=0m
+epoch 1/2 step 3/770 loss 0.571 lr 2.61e-06 125.4 tok/s done=24/6154 available=13.9GiB rss=4.8GiB elapsed=1m
+epoch 1/2 step 4/770 loss 0.469 lr 3.48e-06 126.7 tok/s done=32/6154 available=14.1GiB rss=5.0GiB elapsed=1m
+epoch 1/2 step 5/770 loss 0.292 lr 4.35e-06 127.4 tok/s done=40/6154 available=14.1GiB rss=4.9GiB elapsed=1m
+epoch 1/2 step 6/770 loss 2.175 lr 5.22e-06 124.1 tok/s done=48/6154 available=13.8GiB rss=4.9GiB elapsed=1m
+epoch 1/2 step 7/770 loss 2.483 lr 6.09e-06 122.6 tok/s done=56/6154 available=13.9GiB rss=5.0GiB elapsed=1m
+epoch 1/2 step 8/770 loss 2.363 lr 6.96e-06 126.0 tok/s done=64/6154 available=13.7GiB rss=5.1GiB elapsed=1m
+epoch 1/2 step 9/770 loss 1.116 lr 7.83e-06 124.8 tok/s done=72/6154 available=13.7GiB rss=5.3GiB elapsed=2m
+epoch 1/2 step 10/770 loss 0.841 lr 8.70e-06 121.2 tok/s done=80/6154 available=13.5GiB rss=5.3GiB elapsed=2m
+epoch 1/2 step 11/770 loss 1.516 lr 9.57e-06 123.9 tok/s done=88/6154 available=13.5GiB rss=5.3GiB elapsed=2m
+epoch 1/2 step 12/770 loss 0.972 lr 1.04e-05 122.8 tok/s done=96/6154 available=13.1GiB rss=5.3GiB elapsed=2m
+epoch 1/2 step 13/770 loss 0.801 lr 1.13e-05 120.5 tok/s done=104/6154 available=13.6GiB rss=5.3GiB elapsed=2m
+epoch 1/2 step 14/770 loss 0.700 lr 1.22e-05 120.8 tok/s done=112/6154 available=13.4GiB rss=5.3GiB elapsed=3m
+epoch 1/2 step 15/770 loss 2.648 lr 1.30e-05 123.2 tok/s done=120/6154 available=13.5GiB rss=5.3GiB elapsed=3m
+epoch 1/2 step 16/770 loss 2.663 lr 1.39e-05 124.7 tok/s done=128/6154 available=13.5GiB rss=5.3GiB elapsed=3m
+epoch 1/2 step 17/770 loss 2.950 lr 1.48e-05 124.7 tok/s done=136/6154 available=13.5GiB rss=5.3GiB elapsed=3m
+epoch 1/2 step 18/770 loss 0.431 lr 1.57e-05 123.1 tok/s done=144/6154 available=13.6GiB rss=5.4GiB elapsed=3m
+epoch 1/2 step 19/770 loss 0.336 lr 1.65e-05 121.3 tok/s done=152/6154 available=13.4GiB rss=5.4GiB elapsed=4m
+epoch 1/2 step 20/770 loss 0.811 lr 1.74e-05 122.7 tok/s done=160/6154 available=13.2GiB rss=5.4GiB elapsed=4m
+epoch 1/2 step 21/770 loss 0.506 lr 1.83e-05 123.0 tok/s done=168/6154 available=13.7GiB rss=5.5GiB elapsed=4m
+epoch 1/2 step 22/770 loss 0.355 lr 1.91e-05 123.0 tok/s done=176/6154 available=13.8GiB rss=5.5GiB elapsed=4m
+epoch 1/2 step 23/770 loss 1.472 lr 2.00e-05 122.1 tok/s done=184/6154 available=13.8GiB rss=5.4GiB elapsed=4m
+epoch 1/2 step 24/770 loss 0.482 lr 2.00e-05 123.4 tok/s done=192/6154 available=13.3GiB rss=5.4GiB elapsed=5m
+epoch 1/2 step 25/770 loss 0.245 lr 2.00e-05 123.2 tok/s done=200/6154 available=13.4GiB rss=5.4GiB elapsed=5m
+epoch 1/2 step 26/770 loss 2.557 lr 2.00e-05 122.8 tok/s done=208/6154 available=13.6GiB rss=5.4GiB elapsed=5m
+epoch 1/2 step 27/770 loss 0.207 lr 2.00e-05 123.6 tok/s done=216/6154 available=13.5GiB rss=5.5GiB elapsed=5m
+epoch 1/2 step 28/770 loss 1.043 lr 2.00e-05 124.0 tok/s done=224/6154 available=13.4GiB rss=5.5GiB elapsed=5m
+epoch 1/2 step 29/770 loss 0.175 lr 2.00e-05 125.0 tok/s done=232/6154 available=13.6GiB rss=5.6GiB elapsed=5m
+epoch 1/2 step 30/770 loss 0.302 lr 2.00e-05 124.4 tok/s done=240/6154 available=13.1GiB rss=5.6GiB elapsed=6m
+epoch 1/2 step 31/770 loss 0.406 lr 2.00e-05 123.5 tok/s done=248/6154 available=13.2GiB rss=5.7GiB elapsed=6m
+epoch 1/2 step 32/770 loss 0.507 lr 2.00e-05 122.5 tok/s done=256/6154 available=13.0GiB rss=5.6GiB elapsed=6m
+epoch 1/2 step 33/770 loss 0.477 lr 2.00e-05 121.4 tok/s done=264/6154 available=13.4GiB rss=5.6GiB elapsed=6m
+epoch 1/2 step 34/770 loss 0.430 lr 2.00e-05 120.6 tok/s done=272/6154 available=13.2GiB rss=5.6GiB elapsed=6m
+epoch 1/2 step 35/770 loss 0.465 lr 2.00e-05 121.5 tok/s done=280/6154 available=13.1GiB rss=5.6GiB elapsed=7m
+epoch 1/2 step 36/770 loss 0.071 lr 2.00e-05 120.9 tok/s done=288/6154 available=12.8GiB rss=5.6GiB elapsed=7m
+epoch 1/2 step 37/770 loss 0.434 lr 2.00e-05 121.8 tok/s done=296/6154 available=13.0GiB rss=5.6GiB elapsed=7m
+epoch 1/2 step 38/770 loss 0.427 lr 2.00e-05 121.6 tok/s done=304/6154 available=13.2GiB rss=5.6GiB elapsed=7m
+epoch 1/2 step 39/770 loss 0.716 lr 2.00e-05 121.2 tok/s done=312/6154 available=13.0GiB rss=5.7GiB elapsed=7m
+epoch 1/2 step 40/770 loss 1.305 lr 2.00e-05 121.1 tok/s done=320/6154 available=13.1GiB rss=5.6GiB elapsed=8m
+epoch 1/2 step 41/770 loss 0.802 lr 2.00e-05 121.8 tok/s done=328/6154 available=12.9GiB rss=5.7GiB elapsed=8m
+epoch 1/2 step 42/770 loss 2.163 lr 2.00e-05 122.4 tok/s done=336/6154 available=13.5GiB rss=5.6GiB elapsed=8m
+epoch 1/2 step 43/770 loss 0.889 lr 2.00e-05 122.0 tok/s done=344/6154 available=12.7GiB rss=5.7GiB elapsed=8m
+epoch 1/2 step 44/770 loss 0.322 lr 2.00e-05 122.1 tok/s done=352/6154 available=12.8GiB rss=5.7GiB elapsed=8m
+epoch 1/2 step 45/770 loss 0.278 lr 2.00e-05 121.9 tok/s done=360/6154 available=13.2GiB rss=5.7GiB elapsed=8m
+/usr/lib/python3.14/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown: {'/mp-mnwfpuzv'}
+  warnings.warn(

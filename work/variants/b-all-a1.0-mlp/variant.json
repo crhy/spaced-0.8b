@@ -1,0 +1,21 @@
+{
+  "alpha": 1.0,
+  "n_edited_tensors": 25,
+  "max_residual_component": 7.73743522586301e-08,
+  "worst_tensor": "model.language_model.layers.9.mlp.down_proj.weight",
+  "layers_edited": 24,
+  "matrices": [
+    "embed",
+    "mlp"
+  ],
+  "block": 14,
+  "layers": "all",
+  "layer_indices": [
+    0,
+    23
+  ],
+  "n_layers_edited": 24,
+  "preserved_mtp": true,
+  "preserved_visual": true,
+  "out": "work/variants/b-all-a1.0-mlp"
+}

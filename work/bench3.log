@@ -1,0 +1,26 @@
+Loading weights:   0%|          | 0/474 [00:00<?, ?it/s]Loading weights:  21%|██        | 100/474 [00:00<00:00, 991.76it/s]Loading weights:  62%|██████▏   | 293/474 [00:00<00:00, 1541.32it/s]Loading weights: 100%|██████████| 474/474 [00:00<00:00, 1950.81it/s]
+Traceback (most recent call last):
+  File "/tmp/opencode/bench3.py", line 9, in <module>
+    model=get_peft_model(model, cfg)
+  File "/home/rhy/strata-fleet/repos/spaced-0.8b/work/venv/lib/python3.14/site-packages/peft/mapping_func.py", line 198, in get_peft_model
+    return MODEL_TYPE_TO_PEFT_MODEL_MAPPING[peft_config.task_type](
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        model,
+        ^^^^^^
+    ...<3 lines>...
+        low_cpu_mem_usage=low_cpu_mem_usage,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/rhy/strata-fleet/repos/spaced-0.8b/work/venv/lib/python3.14/site-packages/peft/peft_model.py", line 2387, in __init__
+    super().__init__(model, peft_config, adapter_name, **kwargs)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rhy/strata-fleet/repos/spaced-0.8b/work/venv/lib/python3.14/site-packages/peft/peft_model.py", line 236, in __init__
+    self.base_model = cls(model, {adapter_name: peft_config}, adapter_name)
+                      ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rhy/strata-fleet/repos/spaced-0.8b/work/venv/lib/python3.14/site-packages/peft/tuners/tuners_utils.py", line 355, in __init__
+    self.inject_adapter(self.model, adapter_name, low_cpu_mem_usage=low_cpu_mem_usage, state_dict=state_dict)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/rhy/strata-fleet/repos/spaced-0.8b/work/venv/lib/python3.14/site-packages/peft/tuners/tuners_utils.py", line 1122, in inject_adapter
+    raise NoMatchingPeftModuleError(error_msg)
+peft.utils.error.NoMatchingPeftModuleError: Target modules {'model\\.language_model\\.layers\\.\\d+\\.(?:self_attn\\.(?:q_proj|k_proj|v_proj|o_proj)|mlp\\.(?:gate_proj|up_proj|down_proj))'} not found in the base model. Please check the target modules and try again.

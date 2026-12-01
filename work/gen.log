@@ -1,0 +1,11 @@
+[20/1277] {'commands': 0, 'spaced': 3, 'lookup': 5, 'snippets': 0, 'conflicting': 8, 'identity': 0, 'contested': 0, 'unknown': 9, 'general': 0} total=25
+[40/1277] {'commands': 6, 'spaced': 10, 'lookup': 13, 'snippets': 0, 'conflicting': 16, 'identity': 2, 'contested': 0, 'unknown': 14, 'general': 0} total=61
+[60/1277] {'commands': 6, 'spaced': 18, 'lookup': 13, 'snippets': 0, 'conflicting': 22, 'identity': 2, 'contested': 8, 'unknown': 14, 'general': 0} total=83
+[80/1277] {'commands': 15, 'spaced': 20, 'lookup': 18, 'snippets': 0, 'conflicting': 29, 'identity': 2, 'contested': 12, 'unknown': 17, 'general': 5} total=118
+[100/1277] {'commands': 25, 'spaced': 24, 'lookup': 23, 'snippets': 0, 'conflicting': 49, 'identity': 2, 'contested': 16, 'unknown': 17, 'general': 10} total=166
+[120/1277] {'commands': 28, 'spaced': 28, 'lookup': 28, 'snippets': 0, 'conflicting': 63, 'identity': 2, 'contested': 20, 'unknown': 22, 'general': 10} total=201
+[140/1277] {'commands': 41, 'spaced': 28, 'lookup': 38, 'snippets': 0, 'conflicting': 69, 'identity': 2, 'contested': 24, 'unknown': 22, 'general': 10} total=234
+[160/1277] {'commands': 43, 'spaced': 32, 'lookup': 51, 'snippets': 0, 'conflicting': 73, 'identity': 4, 'contested': 28, 'unknown': 25, 'general': 10} total=266
+[180/1277] {'commands': 46, 'spaced': 32, 'lookup': 55, 'snippets': 0, 'conflicting': 78, 'identity': 5, 'contested': 28, 'unknown': 30, 'general': 15} total=289
+[200/1277] {'commands': 46, 'spaced': 35, 'lookup': 60, 'snippets': 0, 'conflicting': 87, 'identity': 5, 'contested': 31, 'unknown': 34, 'general': 25} total=323
+[220/1277] {'commands': 48, 'spaced': 35, 'lookup': 74, 'snippets': 0, 'conflicting': 90, 'identity': 8, 'contested': 35, 'unknown': 34, 'general': 29} total=353
