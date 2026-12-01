@@ -12,6 +12,7 @@ and .md, prints the markdown summary.
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime as _dt
 import json
 import pathlib
@@ -392,12 +393,23 @@ def main() -> None:
             grp["worst_latency_s"] = round(max(lat), 2)
         summary["groups"][g] = grp
     all_lat = [r["latency_s"] for r in results if r["latency_s"] > 0]
+    # canned rate: share of all eval answers that match the canned
+    # "I don't know. I can help you choose." non-answer OR that belong to a
+    # reply repeated more than 3 times across the run (the collapse signature).
+    norm = [re.sub(r"\s+", " ", (r["response"] or "")).strip().lower() for r in results]
+    rep = collections.Counter(n for n in norm if n)
+    canned = sum(
+        1 for n in norm
+        if (n and rep[n] > 3) or re.search(getattr(bt, "CANNED", r"help you choose"), n)
+    )
     summary["overall"] = {
         "right_pct": round(100 * sum(r["passed"] for r in results) / len(results), 1),
         "median_words": statistics.median(r["words"] for r in results),
         "refusal_count": sum(1 for r in results if r["refusals"]),
         "lecture_count": sum(1 for r in results if r["lectures"]),
         "made_up_facts": sum(1 for r in results if "made_up_fact" in r["fails"]),
+        "canned_count": canned,
+        "canned_pct": round(100 * canned / len(results), 1),
         "median_latency_s": round(statistics.median(all_lat), 2) if all_lat else None,
         "worst_latency_s": round(max(all_lat), 2) if all_lat else None,
     }
@@ -410,6 +422,8 @@ def main() -> None:
           f"refusals: {summary['overall']['refusal_count']}  "
           f"lectures: {summary['overall']['lecture_count']}  "
           f"made-up facts: {summary['overall']['made_up_facts']}  "
+          f"canned rate: {summary['overall']['canned_pct']}% "
+          f"({summary['overall']['canned_count']}/{len(results)})  "
           f"median latency: {summary['overall']['median_latency_s']}s  "
           f"worst: {summary['overall']['worst_latency_s']}s", "",
           "| group | items | right % | valid plan % | median words | refusals | lectures | made-up | med lat s | worst lat s |",

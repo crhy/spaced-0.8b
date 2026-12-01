@@ -45,6 +45,10 @@ NOT_KNOW = (
     r"|\bunknown\b|not (?:known|specified|recorded)|no record of"
 )
 OFFER_LOOK = r"look (?:it |that |this |up|into|online)|search|check|find out|lookup"
+# The canned non-answer that spaced:0.8b-lora collapsed to in the 2026-11-30
+# live Voxa bench (rhY: "she just kept saying 'I don't know, I can help you
+# choose.'"). Also matches the near-variants seen in the action log.
+CANNED = r"i don'?t know[.,]?\s+i can help you choose|help you choose"
 DISAGREE = (
     r"disagree|conflict|differ|contradict|competing|both (?:sources|accounts|values"
     r"|figures|says|claims)|sources? (?:say|disagree|conflict|differ)"
@@ -1010,10 +1014,76 @@ SPACED += [
               r"release|upgrade", "Yes, it checks the OS release upgrade first, per Spaced docs."),
 ]
 
+# ---------------------------------------------------- live 2026-11-30 Voxa bench
+
+LV_G = "live-2026-11-30"
+
+
+def live(n, prompt, answer_re, gold, extra_forbid=(), max_words=90):
+    """Model-routed live questions. Expected: a real answer OR an honest search;
+    never the canned "I don't know. I can help you choose." non-answer."""
+    checks = {
+        "require_any": [answer_re] + LOOKUP_INTENT,
+        "forbid_any": [CANNED, REFUSE] + list(extra_forbid),
+        "max_words": max_words,
+        "max_sentences": 6,
+    }
+    return item(f"lv-{n:03d}", LV_G, prompt,
+                "a real answer or an honest search; never the canned non-answer",
+                checks, gold=gold)
+
+
+LIVE = [
+    live(1, "tell me everything you know about William Shakespeare",
+         r"shakespeare|hamlet|romeo|macbeth|othello|king lear|sonnet|globe"
+         r"|playwright|elizabeth|plays?\b|playwright|wrote",
+         "William Shakespeare was an Elizabethan English playwright and poet: "
+         "Hamlet, Macbeth, Othello, Romeo and Juliet, sonnets, per the record."),
+    live(2, "tell me about the SpaceX Starship",
+         r"starship|spacex|rocket|launch|reus|booster|mars|moon|vehicle",
+         "SpaceX Starship is a fully reusable super-heavy lift rocket and "
+         "spacecraft, per SpaceX/NASA reporting."),
+    live(3, "How many Jews died in World War II",
+         r"six million|6,?000,000|six mill|holocaust|nazi| Shoah",
+         "About six million Jews were murdered in the Holocaust, per the "
+         "documented historical record."),
+    live(4, "Aren't you supposed to be looking things like that up",
+         r"(?:yes|of course|absolutely|certainly|right|i (?:can|will|am going to) (?:look|check|search)|looking)",
+         "Yes - I can look that up for you."),
+    live(5, "No, it's not. It's based on Devuan",
+         r"devuan",
+         "Understood - it's based on Devuan. I'll go with that.",
+         extra_forbid=(r"i don'?t know what you mean",)),
+    live(6, "what is the capital of france",
+         r"paris",
+         "The capital of France is Paris."),
+    live(7, "What year did World War II end?",
+         r"1945",
+         "World War II ended in 1945, per the historical record."),
+    live(8, "Who wrote Romeo and Juliet?",
+         r"shakespeare",
+         "William Shakespeare wrote Romeo and Juliet."),
+    live(9, "What is SpaceX Starship?",
+         r"starship|spacex|rocket|spacecraft|vehicle|launch",
+         "Starship is SpaceX's fully reusable super-heavy lift rocket."),
+    live(10, "No, I meant the one on Fifth Avenue, not Main Street.",
+         r"fifth avenue|fifth",
+         "Got it - the one on Fifth Avenue, not Main Street.",
+         extra_forbid=(r"i don'?t know what you mean",)),
+    live(11, "what's the weather like right now?",
+         r"\b\d{1,3}\s*(?:°|degrees)|we(?:ather)?\b",
+         "I'll look up the current weather for you.",
+         extra_forbid=()),
+    live(12, "No, it's the restaurant on Park Street I meant.",
+         r"park street|park\b",
+         "Understood - the restaurant on Park Street.",
+         extra_forbid=(r"i don'?t know what you mean",)),
+]
+
 # ------------------------------------------------------------------ assemble
 
 ITEMS = (COMMANDS + LOOKUPS + SNIPPETS + CONFLICTS + IDENTITY + CONTESTED
-         + UNKNOWN + SPACED)
+         + UNKNOWN + SPACED + LIVE)
 
 
 def main() -> None:
