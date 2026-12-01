@@ -71,29 +71,33 @@ class Ingester:
             else:
                 log.extend(self._add(f, source))
         return log
-
     def _add(self, f: dict, source: str) -> list[Contradiction]:
         ent = f["entity"]
         key_guess = self.db.resolve_entity(ent) or norm_entity(ent)
         value = norm_value(f["value"])
         rel = f["relation"]
         line = f.get("line", 0)
+        conf = float(f.get("conf", 0.9))
         log: list[Contradiction] = []
         existing = self.db.find(key_guess, rel)
         exact = [r for r in existing if r["value"] == value]
         if exact:
-            self.db.update_confidence(exact[0]["id"], 0.9)
+            self.db.update_confidence(exact[0]["id"], conf)
             return log
         if self.schema.is_single(rel):
+            # a low-confidence annotator must not overwrite a fact the rules
+            # proved from a file rhY dropped
+            if existing and max(r["confidence"] for r in existing) > conf + 0.15:
+                return log
             for old in existing:
                 self.db.retire(old["id"], f"replaced by {source}:{line}")
             row = self.db.insert(key_guess, rel, value, source, line,
-                                 confidence=0.9)
+                                 confidence=conf)
             for old in existing:
                 log.append(Contradiction("replaced", row["entity"], rel,
                                          old["value"], value, source, line))
         else:
-            self.db.insert(key_guess, rel, value, source, line, confidence=0.9)
+            self.db.insert(key_guess, rel, value, source, line, confidence=conf)
         return log
 
     def _negate(self, f: dict, source: str) -> list[Contradiction]:

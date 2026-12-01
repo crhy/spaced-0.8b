@@ -102,6 +102,7 @@ def extract_rules(text: str, schema: Schema) -> list[dict]:
                     "relation": relation,
                     "value": value,
                     "line": lineno,
+                    "conf": 0.9,
                 })
             # if a negation and a positive form hit the same (relation,value),
             # the negation was the true reading of that sentence
@@ -184,7 +185,8 @@ def llm_extract(text: str, schema: Schema, model: str = DEFAULT_MODEL,
         if probe and probe not in lower and probe[:4] not in lower:
             continue
         out.append({"kind": "negate" if f.get("negated") else "fact",
-                    "entity": ent, "relation": rel, "value": val, "line": 0})
+                    "entity": ent, "relation": rel, "value": val, "line": 0,
+                    "conf": 0.6})
     return out
 
 

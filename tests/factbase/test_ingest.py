@@ -60,6 +60,15 @@ def test_explicit_is_not_y_deletes(tmp_path):
     assert hist and hist[0]["value"] == "Kyoto"
 
 
+def test_low_conf_annotator_cannot_overwrite_proven_fact(tmp_path):
+    db = fresh(tmp_path)
+    ing = Ingester(db, SCHEMA)
+    ing.apply_text("Tove is from Turku.", "a.txt")
+    ing._add({"kind": "fact", "entity": "Tove", "relation": "born_in",
+              "value": "Espoo", "line": 1, "conf": 0.6}, "llm")
+    assert keys(db) == {("tove", "born_in", "turku")}
+
+
 def test_inbox_moves_to_done(tmp_path):
     db = fresh(tmp_path)
     ing = Ingester(db, SCHEMA)
