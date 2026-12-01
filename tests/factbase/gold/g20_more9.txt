@@ -1,0 +1,3 @@
+Greta holds Swedish nationality.
+Tomas lives in Prague.
+Suki uses Fedora.
