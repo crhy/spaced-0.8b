@@ -1,2 +1,0 @@
-[20/28] {'commands': 4, 'spaced': 3, 'lookup': 15, 'snippets': 0, 'conflicting': 8, 'identity': 0, 'contested': 8, 'unknown': 4, 'general': 9} total=51
-wrote 70 filtered examples -> /home/rhy/strata-fleet/repos/spaced-0.8b/work/train_smoke.jsonl counts={'commands': 4, 'spaced': 3, 'lookup': 15, 'snippets': 0, 'conflicting': 8, 'identity': 5, 'contested': 12, 'unknown': 14, 'general': 9}

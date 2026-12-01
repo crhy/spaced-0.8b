@@ -1,7 +1,0 @@
-Loading weights:   0%|          | 0/473 [00:00<?, ?it/s]Loading weights:   0%|          | 1/473 [00:02<17:50,  2.27s/it]Loading weights:  48%|████▊     | 225/473 [00:02<00:01, 132.83it/s]Loading weights:  74%|███████▍  | 352/473 [00:03<00:00, 155.64it/s]Loading weights:  91%|█████████ | 430/473 [00:03<00:00, 185.50it/s]Loading weights: 100%|██████████| 473/473 [00:03<00:00, 140.67it/s]
-[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
-[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
-hook vs weight max-logit diff: 1.41e-05
-Writing model shards:   0%|          | 0/1 [00:00<?, ?it/s]Writing model shards: 100%|██████████| 1/1 [00:03<00:00,  3.39s/it]Writing model shards: 100%|██████████| 1/1 [00:03<00:00,  3.39s/it]
-saved /home/rhy/strata-fleet/repos/spaced-0.8b/work/abliterated (49 writers edited, max residual component 1.18e-07 in model.language_model.layers.13.linear_attn.out_proj)
-EDIT_RC=0

@@ -1,6 +1,0 @@
-Loading weights:   0%|          | 0/474 [00:00<?, ?it/s]Loading weights:  40%|███▉      | 188/474 [00:00<00:00, 1835.83it/s]Loading weights:  96%|█████████▌| 455/474 [00:00<00:00, 2298.41it/s]Loading weights: 100%|██████████| 474/474 [00:00<00:00, 2289.89it/s]
-[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
-[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
-B=4 L=1024: bwd 0.72s; fwd+bwd est 11453 tok/s
-B=8 L=512: bwd 1.17s; fwd+bwd est 6974 tok/s
-B=4 L=2048: bwd 0.90s; fwd+bwd est 18285 tok/s
