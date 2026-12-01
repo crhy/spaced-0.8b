@@ -1,3 +1,6 @@
 work/
 __pycache__/
 __pycache__/
+work/
+__pycache__/
+*.pyc
