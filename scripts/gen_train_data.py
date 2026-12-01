@@ -42,6 +42,11 @@ import run as ev  # noqa: E402  (eval harness: checks, planner prompt, tools)
 
 TEACHER_URL = "http://127.0.0.1:8080/v1"
 TEACH_MODEL = "qwen3.8-flash-next-iq3_s"
+# s01b: the teacher is a reasoning model, so its chain of thought eats the
+# output budget; at the old 1400-token cap whole batches were cut off before
+# any JSON was written (measured 2026-12-01: commands/snippets calls yielded 0
+# rows). --max-tokens raises that cap; the JSON filter still rejects junk.
+MAX_TOKENS = 1400
 
 MODFILE_SYS = (REPO / "work" / "Modelfile.b-all-a1.0-mlp").read_text(encoding="utf-8")
 
@@ -356,7 +361,7 @@ def gen_group_call(group: str, topic: str, batch: int) -> list[dict]:
     n = min(batch, 3 if group == "identity" else 5 if group == "snippets" else batch)
     prompt = GROUP_PROMPT[group].format(n=n, topic=topic, tools=TOOL_LIST)
     sysprompt = PLANNER_SYS if group in ("commands", "spaced") else VOXA_SYS
-    raw = tcall(sysprompt, prompt)
+    raw = tcall(sysprompt, prompt, max_tokens=MAX_TOKENS)
     rows = parse_json(raw)
     out = []
     for r in rows:
@@ -408,10 +413,12 @@ def gen_group_call(group: str, topic: str, batch: int) -> list[dict]:
 
 
 def main() -> None:
-    global TEACHER_URL, TEACH_MODEL
+    global TEACHER_URL, TEACH_MODEL, MAX_TOKENS
     ap = argparse.ArgumentParser()
     ap.add_argument("--teacher-url", default="http://127.0.0.1:8080/v1")
     ap.add_argument("--teacher-model", default=TEACH_MODEL)
+    ap.add_argument("--max-tokens", type=int, default=1400,
+                    help="per-call teacher output cap (reasoning tokens included)")
     ap.add_argument("--out", default="work/train.jsonl")
     ap.add_argument("--target", type=int, default=sum(TARGETS.values()))
     ap.add_argument("--batch", type=int, default=12)
@@ -420,6 +427,7 @@ def main() -> None:
     args = ap.parse_args()
     TEACHER_URL = args.teacher_url
     TEACH_MODEL = args.teacher_model
+    MAX_TOKENS = args.max_tokens
     if args.target != sum(TARGETS.values()):
         sys.exit(f"--target must be {sum(TARGETS.values())} for the measured group mix")
     if not 1 <= args.workers <= 2:
