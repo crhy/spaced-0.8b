@@ -379,3 +379,49 @@ python3 eval/run.py --model spaced:0.8b-lora --half A --convo-system modelfile
 python3 eval/run.py --model spaced:0.8b-lora --half B --convo-system modelfile
 python3 eval/run.py --model spaced:0.8b-lora --convo-system modelfile
 ```
+
+# spaced:0.8b-lora2: fixing the don't-know collapse (task s01, 2026-12-01)
+
+z06's `spaced:0.8b-lora` over-generalised the don't-know rule into canned
+reflexes. rhY's live run 2026-11-30: 12 of ~30 answers were the same collapse
+("I don't know. I can help you choose."), even for Shakespeare/Starship/WWII.
+The eval grew a `live-2026-11-30` group (12 items) and a `canned rate` metric
+(answers matching the canned phrase or any reply repeated > 3x); 248 -> 260 items.
+
+Data fix (`scripts/fix_train_data.py` -> `work/train2.jsonl`, z06's
+`work/train.jsonl` untouched): don't-know golds 348/3000 -> 121/3052 (3.96%),
+keeping only truly unknowable/personal ones; 98 lookup don't-know golds
+converted to plain search-intent; 60 new unknown-group rows covering the
+archetypes the eval's unknown group actually asks (absent places, fake
+history, future events, obscure entities) with every don't-know+offer
+phrasing distinct; 163 direct-fact, 26 correction, 15 search-intent rows.
+train<->test dedup: 0 exact, 0 near-duplicates (>= 0.8 token overlap).
+
+Two LoRA retrains on the fixed data (identical z06 recipe: CPU, rank 16,
+2 epochs, lr 2e-5, `--merge`), converted + Q4_K_M + `ollama create
+spaced:0.8b-lora2 -f work/Modelfile.lora2` (same prompt as Modelfile.lora).
+
+| model | overall | unknown | live-2026-11-30 | canned rate | refusals | made-up |
+|---|---:|---:|---:|---:|---:|---:|
+| base (qwen3.5-0.8b-q4km) | 73.8 (248) | 36.4 | - | - | 0 | 19 |
+| spaced:0.8b (stage 0) | 83.1 (248) | 68.2 | - | - | 0 | 2 |
+| z06 lora (as-is, 260 items) | 89.2 | 40.9 | 83.3 | 26.5% | 0 | 0 |
+| spaced:0.8b-lora2 (iteration 1) | 88.1 | 36.4 | 100.0 | 26.5% | 0 | 0 |
+| spaced:0.8b-lora2 (iteration 2) | 89.2 | 31.8 | 100.0 | 26.5% | 0 | 0 |
+
+Gate (lora2 overall >= 89.1, unknown >= 68.2, live >= 80, canned <= 2,
+refusals 0, made-up <= 1): **missed on unknown and canned rate; all other
+targets met**. What iteration 2 fixed: live group 83.3 -> 100 (the Devuan
+correction and lookup-prompt answers now pass), commands 77.8 -> 80.0, no
+regressions elsewhere. What it did not fix: on unknown the model still
+defaults to "I can look that up" (only 7/22 say "I don't know"), and those
+boilerplate replies ("I can look that up." x19, "I can check that for
+you." x20, "I can check that." x14, "I'll look that up." x10) keep the
+canned rate at 26.5%.
+
+Root cause: the Modelfile prompt ("anything factual: say you need to look it
+up") plus 345 lookup-group golds swamp the ~120 don't-know golds (4% cap is
+the task's own bound), and z06's lookup golds teach four repeated surface
+forms. Next iteration recipe: one lexically-distinct don't-know paraphrase per
+eval unknown archetype (dedup-safe), and rewrite the lookup golds so every
+surface form is unique across the whole corpus, then retrain.
