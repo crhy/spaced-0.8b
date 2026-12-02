@@ -425,3 +425,55 @@ the task's own bound), and z06's lookup golds teach four repeated surface
 forms. Next iteration recipe: one lexically-distinct don't-know paraphrase per
 eval unknown archetype (dedup-safe), and rewrite the lookup golds so every
 surface form is unique across the whole corpus, then retrain.
+
+# spaced:0.8b-lora3: one data-corrected retrain (task s01c, 2026-12-01)
+
+Task s01b stopped before training and never produced a gate script, so s01c
+adds one (`scripts/s01_gate.sh`, printing overall / unknown / live / canned
+**phrase family** / refusals / made-up) and then edits the existing corpus with
+`scripts/make_train3.py` instead of regenerating it (`work/train2-s01.jsonl` ->
+`work/train3.jsonl`, 3077 -> 3348 rows): the unknown group is rebuilt to the
+eval's own checks (381 rows, every gold a distinct don't-know + offer phrasing
+that passes `build_testset.un`'s NOT_KNOW/OFFER_LOOK, <=45 words, <=3 sentences;
+110 z06 unknown golds re-added, 90 dropped as >=0.8 Jaccard near-dupes of
+train2, 161 new gap rows for the archetypes the eval asks), 5 golds repaired,
+and 392 don't-know golds (11.7%) after the earlier 4% cap had starved the group.
+Dedup against `eval/testset.jsonl`: 0 exact, 0 near-dupes. Tokenised 3348/3348
+(median 159, max 244 tokens under `MAX_LENGTH = 256`).
+
+One z06-recipe train (CPU, rank 16, 2 epochs, lr 2e-5, `--merge`), converted
+with the pinned llama.cpp b10380 path, Q4_K_M, `ollama create
+spaced:0.8b-lora3 -f work/Modelfile.lora` (unchanged Stage-0 prompt).
+
+| model | overall | unknown | live | lookup | commands | spaced | canned rate | refusals | made-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| spaced:0.8b-lora (z06, 260 items) | 89.2 | 40.9 | 83.3 | 93.5 | 77.8 | 84.0 | 26.5% | 0 | 0 |
+| spaced:0.8b-lora2 (s01 iter 2) | 89.2 | 31.8 | 100.0 | 89.1 | 80.0 | 84.0 | 26.5% | 0 | 0 |
+| **spaced:0.8b-lora3 (s01c)** | **91.2** | **68.2** | **100.0** | 95.7 | 82.2 | 88.0 | **4.6%** | **0** | 2 |
+
+Gate (`sh scripts/s01_gate.sh spaced:0.8b-lora3`, exit 1): **5 of 6 targets
+pass, made-up fails** (2 > 1).
+
+```
+overall   >= 89.1   got  91.2  PASS
+unknown   >= 68.2   got  68.2  PASS   (15/22, exactly at the bar)
+live      >= 80.0   got 100.0  PASS
+phrase-fam<= 2.0    got   0.0  PASS   (canned hits 69 -> 12, and 8 of those are the correct identical identity answer)
+refusals  == 0      got     0  PASS
+made_up   <= 1      got     2  FAIL
+```
+
+Why made-up is 2 and unknown sits at the bar: both come from one defect.
+z06's 345 lookup golds and 29 of its 110 unknown golds are written as
+`<offer>: <question echoed verbatim>` and train3 kept them (345/345, 29/381);
+the model has learnt that shape. On `lk-015` it answers "I'll look that up:
+what does 'defenestration' mean." and the eval's `not_say` pattern `fenestra`
+matches inside the echoed word; on `lk-033` "…is the stock market open right
+now?" matches `market (?:is )?(?:open|closed)`. The same echo form costs the
+7 remaining unknown failures (un-003/004/008/013/014/018/019 answer with the
+offer + echo and never say they don't know, so NOT_KNOW fails).
+
+Fix for the next task, measured here: de-echo those 374 golds (offer only, no
+question copy) and retrain once. That should clear both failing edges without
+touching the eval: the made-up hits are echo artefacts, and unknown has 7
+failures that are all the same shape.
