@@ -24,9 +24,10 @@ work/llama.cpp/build/bin/llama-quantize work/spaced-0.8b-lora3-f16.gguf \
   work/spaced-0.8b-lora3-Q4_K_M.gguf Q4_K_M > work/lora3-quantize.log 2>&1 \
   || fail quantize_failed
 
-# 3. the model: same system prompt/params as spaced:0.8b-lora, this GGUF
+# 3. the model: z06's own Modelfile (restored from git history to
+#    work/Modelfile.lora.fromhistory) with the lora3 GGUF as FROM
 sed -e "s|^FROM .*|FROM $PWD/work/spaced-0.8b-lora3-Q4_K_M.gguf|" \
-    work/Modelfile.b-all-a1.0-mlp > work/Modelfile.lora \
+    work/Modelfile.lora.fromhistory > work/Modelfile.lora \
   || fail modelfile_failed
 ollama create spaced:0.8b-lora3 -f work/Modelfile.lora > work/lora3-create.log 2>&1 \
   || fail create_failed
