@@ -1,0 +1,4 @@
+Marie Curie was born in Warsaw.
+Marie Curie lives in Paris.
+Marie Curie works at Sorbonne University.
+Peggy holds American nationality.

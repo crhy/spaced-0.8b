@@ -1,0 +1,3 @@
+rhY uses Fedora.
+rhY knows the weather.
+rhY's favourite drink is tea.

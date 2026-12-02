@@ -1,0 +1,4 @@
+Hans holds German nationality.
+Greta is from Goteborg.
+Rosa uses Linux.
+Milan likes running.
