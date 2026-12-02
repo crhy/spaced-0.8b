@@ -17,10 +17,10 @@ done
 sleep 5
 
 # 2. convert + quantise (pinned llama.cpp: work/llama.cpp b10380)
-work/venv/bin/python work/llama.cpp/convert_hf_to_gguf.py work/merged-lora3 \
+work/venv/bin/python work/llama.cpp.hist/convert_hf_to_gguf.py work/merged-lora3 \
   --outfile work/spaced-0.8b-lora3-f16.gguf --outtype f16 > work/lora3-convert.log 2>&1 \
   || fail convert_failed
-work/llama.cpp/build/bin/llama-quantize work/spaced-0.8b-lora3-f16.gguf \
+work/llama.cpp.hist/build/bin/llama-quantize work/spaced-0.8b-lora3-f16.gguf \
   work/spaced-0.8b-lora3-Q4_K_M.gguf Q4_K_M > work/lora3-quantize.log 2>&1 \
   || fail quantize_failed
 
