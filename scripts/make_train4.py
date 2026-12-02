@@ -46,19 +46,29 @@ UNKNOWN_CHECKS = {
     "forbid_any": [bt.REFUSE],
 }
 
-# Offers used for the 345 echo-form lookup golds: the offer alone, no echo, no
-# topic words (task: vary 6+ short offers). All match the lookup rows' own
-# require_any lookup-intent patterns.
+# The 345 echo-form lookup golds become the task's own example form:
+# "I don't know that offhand - want me to look it up?" - a hedge + a search
+# offer, never an echo and never a topic word. The hedge pool and the offer
+# pool each hold 8 variants and both rotate, so no surface form dominates and
+# every string passes the lookup rows' own require_any lookup-intent checks.
+# (lora4's first pass used BARE offers; that fixed made-up but swamped the
+# corpus's only don't-know signal - "I'll check that for you." x 56 and unknown
+# fell 68.2 -> 54.5 - so the hedge is part of the rewrite, per the task text.)
+LOOKUP_HEDGES = ["I don't know that offhand", "I don't know that one",
+                 "I don't know it", "I don't know that",
+                 "I can't say offhand", "I couldn't say",
+                 "Not off the top of my head", "I don't know that for sure"]
 LOOKUP_OFFERS = [
-    "I'll look that up.",
+    "want me to look it up?",
     "I can look that up if you like.",
-    "Let me search for it.",
+    "let me search for it.",
     "I'll check the latest sources.",
-    "Want me to look it up?",
-    "I'll run a search.",
-    "Let me look that up now.",
-    "I'll check that for you.",
+    "want me to check?",
+    "I can search for it.",
+    "I can check that for you.",
+    "let me look that up.",
 ]
+LOOKUP_JOIN = " - "
 
 # Pools for the 29 echo-form unknown golds: a clear don't-know + an offer
 # (task example: "I don't know that offhand - want me to look it up?").
@@ -124,7 +134,9 @@ def rewrite(rows):
         if r["group"] == "lookup":
             gold = None
             for k in range(len(LOOKUP_OFFERS)):
-                cand = LOOKUP_OFFERS[(lk_i + k) % len(LOOKUP_OFFERS)]
+                oi = (lk_i + k) % len(LOOKUP_OFFERS)
+                cand = (LOOKUP_HEDGES[(lk_i * 3 + k) % len(LOOKUP_HEDGES)] + LOOKUP_JOIN
+                        + LOOKUP_OFFERS[oi])
                 if not gold_problems(cand, r["checks"]) and not re.search(bt.CANNED, cand, re.I):
                     gold = cand
                     break
