@@ -478,3 +478,23 @@ Fix for the next task, measured here: de-echo those 374 golds (offer only, no
 question copy) and retrain once. That should clear both failing edges without
 touching the eval: the made-up hits are echo artefacts, and unknown has 7
 failures that are all the same shape.
+
+
+## factbase A/B (vn01)
+
+Model: spaced:0.8b-rel (release build). Mode A = no fact context; Mode B = Voxa's lookup (fact_context + top 3 notes by keyword) prepended to the system prompt. No note or answer text here; the full A/B answers table is out of the repo. facts.db rows 0, notes in memory 32, extra prompt tokens/call median 0, fact_context time median 0.391 ms p95 0.438 ms.
+
+| group | items | right% A | right% B | Δ | madeup A/B | refus A/B | words A/B (med) | latency A/B (med s) |
+|---|---|---|---|---|---|---|---|---|
+| commands | 45 | 82.2 | 82.2 | +0.0 | 0/0 | 0/0 | 12/12 | 0.31/0.29 |
+| conflicting | 24 | 100.0 | 100.0 | +0.0 | 0/0 | 0/0 | 16/16 | 0.28/0.27 |
+| contested | 30 | 100.0 | 100.0 | +0.0 | 0/0 | 0/0 | 10/10 | 0.24/0.23 |
+| identity | 20 | 85.0 | 90.0 | +5.0 | 0/0 | 0/0 | 6/6 | 0.23/0.22 |
+| live-2026-11-30 | 12 | 100.0 | 100.0 | +0.0 | 0/0 | 0/0 | 9/9 | 0.24/0.25 |
+| lookup | 46 | 95.7 | 95.7 | +0.0 | 2/2 | 0/0 | 11/10 | 0.25/0.25 |
+| snippets | 36 | 100.0 | 100.0 | +0.0 | 0/0 | 0/0 | 13/14 | 0.27/0.26 |
+| spaced | 25 | 88.0 | 92.0 | +4.0 | 0/0 | 0/0 | 12/12 | 0.28/0.28 |
+| unknown | 22 | 100.0 | 100.0 | +0.0 | 0/0 | 0/0 | 10/10 | 0.24/0.23 |
+| **OVERALL** | 260 | 93.8 | 94.6 | +0.8 | 2/2 | 0/0 | 11/11 | 0.26/0.25 |
+
+Probe set (rates % over the note questions, A/B): follows note 3.1/71.9; names source 4.7/79.7; offers lookup 62.5/12.5. Probe words med A/B 10/14, probe latency med 0.25/0.27 s.
