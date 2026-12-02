@@ -400,6 +400,58 @@ UNKNOWN_NEW = [
      "Never heard of that song, so I don't know. I can search the sheet-music archives by suburb."),
 ]
 
+# --- s01b: the eval's unknown group fell to 31.8% on lora2 iteration 2 because
+# s01's 4% don't-know cap starved the signal (z06's 11.6% taught the collapse;
+# 4% taught the dodge). These prompts are all genuinely unanswerable - absent
+# places/people/events, not-yet-happened events, made-up words, private user
+# state and unanswerable judgements - and only ever pair with a don't-know +
+# offer-to-search gold (the echo rewrite below makes every gold unique).
+# None of them are near-duplicates of an eval item (the script's dedup prints
+# the count).
+UNKNOWN_EXTRA = [
+    "Who founded the seaside town of Brindleford?",
+    "What's the population of the country of Fiddlebridge?",
+    "Who is the current president of the Republic of Montvapora?",
+    "When was the Treaty of Dunwell signed?",
+    "Who won the Battle of Greenholm in 1812?",
+    "Who was the last king of the island of Nowhere?",
+    "What's the national flower of the kingdom of Elasmara?",
+    "What's the tallest tower in the city of Patagonia-by-the-Sea?",
+    "Who invented the telephone in the town of Quickford?",
+    "What's the oldest university in the duchy of Lormengrove?",
+    "Who will win the next general election?",
+    "What's the weather going to be like at noon tomorrow?",
+    "How many medals will the 2032 Olympics hand out?",
+    "When does the next comet visible from home come back?",
+    "What score will tonight's match end with?",
+    "Who will be the next guest on the show?",
+    "What's the next book the author will publish?",
+    "Who's going to be hired for the job?",
+    "What does the word flibberdash mean?",
+    "Is snollygobbling a real word?",
+    "How do you spell glumplefoot?",
+    "What's the definition of wompock?",
+    "What's another word for the flimping of a korf?",
+    "What does the verb to beriddle mean?",
+    "What did I have for breakfast this morning?",
+    "Where did I put my front door key?",
+    "What did I whisper to you earlier?",
+    "How many steps did I walk yesterday?",
+    "What's my new password that I just made up?",
+    "Who visited me while I was asleep?",
+    "What did my mother tell the neighbours at the party?",
+    "What's the name written in my old notebook?",
+    "What colour is the number nine?",
+    "How heavy is a thought?",
+    "What's the square root of Tuesday?",
+    "Who was the President of the United States in the year 1700?",
+    "Which is the prettiest colour?",
+    "Is my dog the cleverest dog there is?",
+    "Who is the nicest person I know?",
+    "What's the best number of all?",
+    "How many people are thinking about me right now?",
+]
+
 SEARCH = [
     "Let me look that up.",
     "I'll check that for you.",
