@@ -450,6 +450,7 @@ spaced:0.8b-lora3 -f work/Modelfile.lora` (unchanged Stage-0 prompt).
 | spaced:0.8b-lora (z06, 260 items) | 89.2 | 40.9 | 83.3 | 93.5 | 77.8 | 84.0 | 26.5% | 0 | 0 |
 | spaced:0.8b-lora2 (s01 iter 2) | 89.2 | 31.8 | 100.0 | 89.1 | 80.0 | 84.0 | 26.5% | 0 | 0 |
 | **spaced:0.8b-lora3 (s01c)** | **91.2** | **68.2** | **100.0** | 95.7 | 82.2 | 88.0 | **4.6%** | **0** | 2 |
+| **spaced:0.8b-lora4 (s01d, gate PASS)** | **91.9** | **90.9** | **100.0** | **100.0** | 66.7 | 88.0 | 16.5% | **0** | **0** |
 
 Gate (`sh scripts/s01_gate.sh spaced:0.8b-lora3`, exit 1): **5 of 6 targets
 pass, made-up fails** (2 > 1).
