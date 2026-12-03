@@ -498,3 +498,30 @@ Model: spaced:0.8b-rel (release build). Mode A = no fact context; Mode B = Voxa'
 | **OVERALL** | 260 | 93.8 | 94.6 | +0.8 | 2/2 | 0/0 | 11/11 | 0.26/0.25 |
 
 Probe set (rates % over the note questions, A/B): follows note 3.1/71.9; names source 4.7/79.7; offers lookup 62.5/12.5. Probe words med A/B 10/14, probe latency med 0.25/0.27 s.
+
+# KLM-1.6-Chat on the test set (task r12, 2026-12-03)
+
+MinimaLabs/KLM-1.6-Chat (99M, hybrid Gated DeltaNet-2 + attention, n-gram
+memory, custom code). The pinned llama.cpp b10380 converter rejects it
+("Model KLMForCausalLM is not supported") and the repo ships no GGUF, so no
+klm16 ollama models: the task's fallback ran it on CPU through transformers,
+served over ollama's /api/chat (work/klm16/chat_server.py; hand-rolled
+KLMCache decode ~40 tok/s) and scored by eval/run.py unchanged,
+--convo-system modelfile. klm16-spaced = the exact models/spaced-0.8b.Modelfile
+SYSTEM, thinking off (lora3-equivalent); klm16-native = its own template
+defaults (no injected system, thinking on, think span cut). Full notes, licence
+and swarm: docs/klm16-eval.md.
+
+| model | overall | unknown | live | lookup | commands | spaced | canned rate | refusals | made-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **spaced:0.8b-lora3 (target)** | **91.2** | 68.2 | 100.0 | 95.7 | 82.2 | 88.0 | 4.6% | 0 | 2 |
+| klm16-spaced | 68.8 | 36.4 | 100.0 | 84.8 | 20.0 | 44.0 | 0.0% | 5 | 3 |
+| klm16-native (thinking on) | 12.7 | 0.0 | 16.7 | 15.2 | 6.7 | 4.0 | 1.9% | 7 | 13 |
+
+klm16-spaced on the 248 items the old rows were scored on: 67.3 (beats
+qwen2.5:0.5b's 64.5 but not the 73.8 base). Median latency 2.43 s / p90 4.67 s
+(transformers CPU, not a deployable path); loops (same 8-word phrase 3+ times
+in one reply): klm16-spaced 0, klm16-native 1, lora3 0. Swarm (3 samples @0.7 +
+KLM picker, commands+unknown only): commands 8.9 (single avg 6.7), unknown 40.9
+(single avg 30.3), median 12.8 s / 7.2 s per item. VERDICT in docs: LIGHTEST-FALLBACK
+on the numbers, but unshippable under Voxa's GGUF plumbing.
