@@ -10,7 +10,7 @@ docs/benchmark/: for each setting (A, B) and each theme (light, dark):
 Style rules (task r14): Spaced #2a78d6 (light) / #3987e5 (dark), Qwen
 #eb6834 / #d95926, always Spaced first; surfaces #fcfcfb / #1a1a19; text
 #0b0b0b / #f0efec (secondary #52514e / #c3c2b7); text never in series colours;
-ONE value axis per chart, never two scales (no twinx); thin bars with a 2px
+ONE value axis per chart, never two scales or a dual axis; thin bars with a 2px
 gap between adjacent bars and rounded data ends; light gridlines on the value
 axis only; legend on every 2-series chart plus direct labels on bar ends
 (values, 1 decimal), not on line points; titles state the finding; axis
@@ -144,6 +144,9 @@ def chart_bars(summary, setting, theme):
     fig, ax = new_axes(fig_w, fig_h, rect, t)
     ax.set_xlim(0, 112)
     ax.set_ylim(0, len(groups))
+    # pin one y-tick per group at that group's bar-centre y (same formula as the
+    # bar loop below) so labels align with the bars instead of auto-located ticks
+    ax.set_yticks([len(groups) - 1 - i + 0.5 for i in range(len(groups))])
     x2px, y2px = px_scales(ax, fig_w, fig_h, rect)
     style_ax(ax, t, groups=groups, xticks=[0, 20, 40, 60, 80, 100])
     ax.set_xlabel("Right-behaviour % (mean of 3 runs; whiskers = 95% CI)",

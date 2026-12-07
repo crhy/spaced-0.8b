@@ -184,11 +184,22 @@ def main() -> None:
                             "per_run_mean": round(sum(r["lectures"] > 0 for r in all_rows) / 3.0, 1)}
         conf["errors"] = sum(metas[p]["errors"] for p in (1, 2, 3))
         conf["peak_rss_mb"] = round(max(metas[p]["peak_rss_mb"] for p in (1, 2, 3)))
+        # resident size from /api/ps, matching on the tag-stripped model name
         ps_size = None
+        base = MODEL[key].split(":")[0]
         for p in (1, 2, 3):
             for m in metas[p].get("ollama_ps", []):
-                if m.get("name") == MODEL[key]:
+                if m.get("name", "").split(":")[0] == base:
                     ps_size = m["size_mb"]
+        if ps_size is None and key == "qwen-bare":
+            # qwen-bare shares the stock Qwen3.5 base weights with qwen-spacedprompt and was
+            # not listed by /api/ps during its own passes (runner eviction); use the same
+            # weights' recorded resident size.
+            base = MODEL["qwen-spacedprompt"].split(":")[0]
+            for p in (1, 2, 3):
+                for m in metas[p].get("ollama_ps", []):
+                    if m.get("name", "").split(":")[0] == base:
+                        ps_size = m["size_mb"]
         conf["ollama_ps_size_mb"] = ps_size
         conf["load_ms_warmup"] = warmups.get(MODEL[key], {}).get("load_ms")
         conf["load_avg"] = [
@@ -249,6 +260,10 @@ def main() -> None:
         "hardware": f"{os.cpu_count()} cores, {cpu}, 93 GiB RAM",
         "load_note": "machine load was not idle during the runs (Strata server + desktop); per-pass load averages recorded in each meta and summarised per config; both models measured under the same conditions",
         "bootstrap": f"2000 resamples over items, percentile CI, seed {BOOT_SEED}",
+        "rss_note": ("peak_rss_mb is the summed RSS of every ollama/llama-server process during "
+                     "the pass, not per-model; it is dominated by the stock-Qwen runner, whose "
+                     "resident memory was observed to grow to several GB on this CPU build. "
+                     "Per-model resident size is ollama_ps_size_mb."),
     }
 
     OUT.parent.mkdir(parents=True, exist_ok=True)

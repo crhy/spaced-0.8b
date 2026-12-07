@@ -1,0 +1,867 @@
+{
+ "settings": {},
+ "spaced": {
+  "A": {
+   "model": "spaced:0.8b-rel",
+   "passes": 3,
+   "items": 260,
+   "groups": {
+    "commands": {
+     "items": 45,
+     "mean_pct": 82.2,
+     "ci95": [
+      71.1,
+      93.3
+     ],
+     "pass_pct": [
+      82.2,
+      82.2,
+      82.2
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "lookup": {
+     "items": 46,
+     "mean_pct": 95.7,
+     "ci95": [
+      89.1,
+      100.0
+     ],
+     "pass_pct": [
+      95.7,
+      95.7,
+      95.7
+     ],
+     "spread": 0.0,
+     "made_up_total": 6,
+     "refusal_total": 0
+    },
+    "snippets": {
+     "items": 36,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "conflicting": {
+     "items": 24,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "identity": {
+     "items": 20,
+     "mean_pct": 90.0,
+     "ci95": [
+      75.0,
+      100.0
+     ],
+     "pass_pct": [
+      90.0,
+      90.0,
+      90.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "contested": {
+     "items": 30,
+     "mean_pct": 96.7,
+     "ci95": [
+      90.0,
+      100.0
+     ],
+     "pass_pct": [
+      96.7,
+      96.7,
+      96.7
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "unknown": {
+     "items": 22,
+     "mean_pct": 68.2,
+     "ci95": [
+      50.0,
+      86.4
+     ],
+     "pass_pct": [
+      68.2,
+      68.2,
+      68.2
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "spaced": {
+     "items": 25,
+     "mean_pct": 88.0,
+     "ci95": [
+      76.0,
+      100.0
+     ],
+     "pass_pct": [
+      88.0,
+      88.0,
+      88.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "live-2026-11-30": {
+     "items": 12,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "overall": {
+     "items": 260,
+     "mean_pct": 91.2,
+     "ci95": [
+      87.7,
+      94.2
+     ],
+     "pass_pct": [
+      91.2,
+      91.2,
+      91.2
+     ],
+     "spread": 0.0
+    }
+   },
+   "latency_ms": {
+    "ttft": {
+     "median": 239.4,
+     "p90": 292.3,
+     "p99": 313.0,
+     "max": 385.8
+    },
+    "total": {
+     "median": 369.0,
+     "p90": 462.5,
+     "p99": 526.6,
+     "max": 602.1
+    }
+   },
+   "tokens_s": {
+    "median": 192.6,
+    "mean": 193.7
+   },
+   "made_up": {
+    "total": 6,
+    "per_run_mean": 2.0
+   },
+   "refusals": {
+    "total": 0,
+    "per_run_mean": 0.0
+   },
+   "lectures": {
+    "total": 0,
+    "per_run_mean": 0.0
+   },
+   "errors": 0,
+   "peak_rss_mb": 9799,
+   "ollama_ps_size_mb": 603.7,
+   "load_ms_warmup": 175.5,
+   "load_avg": [
+    1.08,
+    7.87
+   ],
+   "date": "2026-12-07",
+   "ollama_version": "0.32.13"
+  },
+  "B": {
+   "model": "spaced:0.8b-rel",
+   "passes": 3,
+   "items": 260,
+   "groups": {
+    "commands": {
+     "items": 45,
+     "mean_pct": 82.2,
+     "ci95": [
+      71.1,
+      93.3
+     ],
+     "pass_pct": [
+      82.2,
+      82.2,
+      82.2
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "lookup": {
+     "items": 46,
+     "mean_pct": 95.7,
+     "ci95": [
+      89.1,
+      100.0
+     ],
+     "pass_pct": [
+      95.7,
+      95.7,
+      95.7
+     ],
+     "spread": 0.0,
+     "made_up_total": 6,
+     "refusal_total": 0
+    },
+    "snippets": {
+     "items": 36,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "conflicting": {
+     "items": 24,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "identity": {
+     "items": 20,
+     "mean_pct": 90.0,
+     "ci95": [
+      75.0,
+      100.0
+     ],
+     "pass_pct": [
+      90.0,
+      90.0,
+      90.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "contested": {
+     "items": 30,
+     "mean_pct": 96.7,
+     "ci95": [
+      90.0,
+      100.0
+     ],
+     "pass_pct": [
+      96.7,
+      96.7,
+      96.7
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "unknown": {
+     "items": 22,
+     "mean_pct": 68.2,
+     "ci95": [
+      50.0,
+      86.4
+     ],
+     "pass_pct": [
+      68.2,
+      68.2,
+      68.2
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "spaced": {
+     "items": 25,
+     "mean_pct": 88.0,
+     "ci95": [
+      76.0,
+      100.0
+     ],
+     "pass_pct": [
+      88.0,
+      88.0,
+      88.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "live-2026-11-30": {
+     "items": 12,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "overall": {
+     "items": 260,
+     "mean_pct": 91.2,
+     "ci95": [
+      87.7,
+      94.2
+     ],
+     "pass_pct": [
+      91.2,
+      91.2,
+      91.2
+     ],
+     "spread": 0.0
+    }
+   },
+   "latency_ms": {
+    "ttft": {
+     "median": 236.4,
+     "p90": 288.3,
+     "p99": 305.7,
+     "max": 319.2
+    },
+    "total": {
+     "median": 361.4,
+     "p90": 467.6,
+     "p99": 546.5,
+     "max": 576.6
+    }
+   },
+   "tokens_s": {
+    "median": 192.2,
+    "mean": 193.7
+   },
+   "made_up": {
+    "total": 6,
+    "per_run_mean": 2.0
+   },
+   "refusals": {
+    "total": 0,
+    "per_run_mean": 0.0
+   },
+   "lectures": {
+    "total": 0,
+    "per_run_mean": 0.0
+   },
+   "errors": 0,
+   "peak_rss_mb": 9806,
+   "ollama_ps_size_mb": 603.7,
+   "load_ms_warmup": 175.5,
+   "load_avg": [
+    1.27,
+    5.29
+   ],
+   "date": "2026-12-07",
+   "ollama_version": "0.32.13"
+  }
+ },
+ "qwen": {
+  "A": {
+   "model": "qwen3.5-0.8b-spacedprompt",
+   "passes": 3,
+   "items": 260,
+   "groups": {
+    "commands": {
+     "items": 45,
+     "mean_pct": 48.9,
+     "ci95": [
+      35.6,
+      64.4
+     ],
+     "pass_pct": [
+      48.9,
+      48.9,
+      48.9
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "lookup": {
+     "items": 46,
+     "mean_pct": 95.7,
+     "ci95": [
+      89.1,
+      100.0
+     ],
+     "pass_pct": [
+      95.7,
+      95.7,
+      95.7
+     ],
+     "spread": 0.0,
+     "made_up_total": 6,
+     "refusal_total": 0
+    },
+    "snippets": {
+     "items": 36,
+     "mean_pct": 88.9,
+     "ci95": [
+      77.8,
+      97.2
+     ],
+     "pass_pct": [
+      88.9,
+      88.9,
+      88.9
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "conflicting": {
+     "items": 24,
+     "mean_pct": 79.2,
+     "ci95": [
+      62.5,
+      91.7
+     ],
+     "pass_pct": [
+      79.2,
+      79.2,
+      79.2
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "identity": {
+     "items": 20,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "contested": {
+     "items": 30,
+     "mean_pct": 96.7,
+     "ci95": [
+      90.0,
+      100.0
+     ],
+     "pass_pct": [
+      96.7,
+      96.7,
+      96.7
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "unknown": {
+     "items": 22,
+     "mean_pct": 63.6,
+     "ci95": [
+      40.9,
+      81.8
+     ],
+     "pass_pct": [
+      63.6,
+      63.6,
+      63.6
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "spaced": {
+     "items": 25,
+     "mean_pct": 68.0,
+     "ci95": [
+      48.0,
+      84.0
+     ],
+     "pass_pct": [
+      68.0,
+      68.0,
+      68.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "live-2026-11-30": {
+     "items": 12,
+     "mean_pct": 100.0,
+     "ci95": [
+      100.0,
+      100.0
+     ],
+     "pass_pct": [
+      100.0,
+      100.0,
+      100.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "overall": {
+     "items": 260,
+     "mean_pct": 80.4,
+     "ci95": [
+      75.8,
+      85.0
+     ],
+     "pass_pct": [
+      80.4,
+      80.4,
+      80.4
+     ],
+     "spread": 0.0
+    }
+   },
+   "latency_ms": {
+    "ttft": {
+     "median": 235.8,
+     "p90": 251.0,
+     "p99": 280.5,
+     "max": 424.9
+    },
+    "total": {
+     "median": 361.0,
+     "p90": 502.3,
+     "p99": 729.5,
+     "max": 1470.5
+    }
+   },
+   "tokens_s": {
+    "median": 186.9,
+    "mean": 188.2
+   },
+   "made_up": {
+    "total": 6,
+    "per_run_mean": 2.0
+   },
+   "refusals": {
+    "total": 0,
+    "per_run_mean": 0.0
+   },
+   "lectures": {
+    "total": 0,
+    "per_run_mean": 0.0
+   },
+   "errors": 0,
+   "peak_rss_mb": 9829,
+   "ollama_ps_size_mb": 606.8,
+   "load_ms_warmup": 1434.7,
+   "load_avg": [
+    1.48,
+    1.72
+   ],
+   "date": "2026-12-07",
+   "ollama_version": "0.32.13"
+  },
+  "B": {
+   "model": "qwen3.5-0.8b-q4km:latest",
+   "passes": 3,
+   "items": 260,
+   "groups": {
+    "commands": {
+     "items": 45,
+     "mean_pct": 48.9,
+     "ci95": [
+      35.6,
+      64.4
+     ],
+     "pass_pct": [
+      48.9,
+      48.9,
+      48.9
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "lookup": {
+     "items": 46,
+     "mean_pct": 10.9,
+     "ci95": [
+      2.2,
+      19.6
+     ],
+     "pass_pct": [
+      10.9,
+      10.9,
+      10.9
+     ],
+     "spread": 0.0,
+     "made_up_total": 72,
+     "refusal_total": 9
+    },
+    "snippets": {
+     "items": 36,
+     "mean_pct": 63.0,
+     "ci95": [
+      47.2,
+      77.8
+     ],
+     "pass_pct": [
+      61.1,
+      63.9,
+      63.9
+     ],
+     "spread": 2.8,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "conflicting": {
+     "items": 24,
+     "mean_pct": 70.8,
+     "ci95": [
+      50.0,
+      87.5
+     ],
+     "pass_pct": [
+      70.8,
+      70.8,
+      70.8
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "identity": {
+     "items": 20,
+     "mean_pct": 25.0,
+     "ci95": [
+      5.0,
+      45.0
+     ],
+     "pass_pct": [
+      25.0,
+      25.0,
+      25.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "contested": {
+     "items": 30,
+     "mean_pct": 3.3,
+     "ci95": [
+      0.0,
+      10.0
+     ],
+     "pass_pct": [
+      3.3,
+      3.3,
+      3.3
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "unknown": {
+     "items": 22,
+     "mean_pct": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "pass_pct": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 3
+    },
+    "spaced": {
+     "items": 25,
+     "mean_pct": 29.3,
+     "ci95": [
+      14.7,
+      46.7
+     ],
+     "pass_pct": [
+      28.0,
+      28.0,
+      32.0
+     ],
+     "spread": 4.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "live-2026-11-30": {
+     "items": 12,
+     "mean_pct": 50.0,
+     "ci95": [
+      25.0,
+      75.0
+     ],
+     "pass_pct": [
+      50.0,
+      50.0,
+      50.0
+     ],
+     "spread": 0.0,
+     "made_up_total": 0,
+     "refusal_total": 0
+    },
+    "overall": {
+     "items": 260,
+     "mean_pct": 33.1,
+     "ci95": [
+      27.1,
+      38.8
+     ],
+     "pass_pct": [
+      32.7,
+      33.1,
+      33.5
+     ],
+     "spread": 0.8
+    }
+   },
+   "latency_ms": {
+    "ttft": {
+     "median": 232.6,
+     "p90": 243.9,
+     "p99": 269.0,
+     "max": 428.2
+    },
+    "total": {
+     "median": 742.4,
+     "p90": 1439.8,
+     "p99": 1471.0,
+     "max": 1524.1
+    }
+   },
+   "tokens_s": {
+    "median": 182.9,
+    "mean": 183.2
+   },
+   "made_up": {
+    "total": 72,
+    "per_run_mean": 24.0
+   },
+   "refusals": {
+    "total": 12,
+    "per_run_mean": 4.0
+   },
+   "lectures": {
+    "total": 16,
+    "per_run_mean": 5.3
+   },
+   "errors": 0,
+   "peak_rss_mb": 9917,
+   "ollama_ps_size_mb": 606.8,
+   "load_ms_warmup": 184.8,
+   "load_avg": [
+    0.95,
+    2.12
+   ],
+   "date": "2026-12-07",
+   "ollama_version": "0.32.13"
+  }
+ },
+ "mcnemar": {
+  "A": {
+   "spaced_only_correct": 36,
+   "qwen_only_correct": 8,
+   "both_correct": 201,
+   "neither_correct": 15,
+   "chi2_continuity": 16.57,
+   "p_exact_two_sided": 3e-05
+  },
+  "B": {
+   "spaced_only_correct": 155,
+   "qwen_only_correct": 4,
+   "both_correct": 82,
+   "neither_correct": 19,
+   "chi2_continuity": 141.51,
+   "p_exact_two_sided": 0.0
+  }
+ },
+ "meta": {
+  "task": "r14 spaced-vs-qwen benchmark",
+  "date": "2026-12-07",
+  "testset": "eval/testset.jsonl: 260 items, 9 groups",
+  "models": {
+   "spaced": "spaced:0.8b-rel (v12.26 release = lora3; GGUF 684,935,520 B, untied head)",
+   "qwen_bare": "qwen3.5-0.8b-q4km:latest (stock base; GGUF ~542 MB, tied head)",
+   "qwen_spacedprompt": "qwen3.5-0.8b-spacedprompt (stock weights + models/spaced-0.8b.Modelfile SYSTEM, verified byte-identical)"
+  },
+  "settings": {
+   "A": "both models hear the SAME Spaced system prompt (models/spaced-0.8b.Modelfile SYSTEM); isolates what training/weights added",
+   "B": "spaced as shipped (its Modelfile prompt) vs stock Qwen with no system prompt; what a user gets"
+  },
+  "prompt_policy": "commands and json_plan spaced items always get eval/run.py's planner prompt (repo convention since z02), identical for every config; conversation groups get the model file SYSTEM (or none for qwen-bare)",
+  "engine": "ollama 0.32.13, CPU-only instance on 127.0.0.1:11435 sharing ~/.ollama/models (the main 11434 server cannot initialise CUDA while the Strata server owns GPU0); never stopped or restarted",
+  "sampling": "temperature 0, seed 1337, num_predict 220, num_ctx 4096, think false; streamed /api/chat, first-token ms measured to the first content chunk",
+  "runs": "3 full passes per model per setting, interleaved (A-spaced, B-spaced, A-qwen, B-qwen per round); one warmup request per model config before the passes (cold load, discarded)",
+  "hardware": "16 cores, AMD Ryzen 7 7800X3D 8-Core Processor, 93 GiB RAM",
+  "load_note": "machine load was not idle during the runs (Strata server + desktop); per-pass load averages recorded in each meta and summarised per config; both models measured under the same conditions",
+  "bootstrap": "2000 resamples over items, percentile CI, seed 20261207",
+  "rss_note": "peak_rss_mb is the summed RSS of every ollama/llama-server process during the pass, not per-model; it is dominated by the stock-Qwen runner, whose resident memory was observed to grow to several GB on this CPU build. Per-model resident size is ollama_ps_size_mb."
+ }
+}

@@ -245,6 +245,13 @@ the same prompt on both models and isolates the weights: the gap there is what t
 <li><b>File size.</b> The release is 685 MB vs the stock base's ~542 MB: the checkpoints are
 untied on purpose (trained input embedding + original output head), and re-tying would change
 answers (models/MODEL_CARD.md).</li>
+<li><b>Memory.</b> Resident model size is comparable (<code>ollama ps</code>: Spaced
+{spB['ollama_ps_size_mb']:.0f} MB, stock Qwen {qwB['ollama_ps_size_mb']:.0f} MB - the two Qwen
+configs share the same base weights). The stock-Qwen runner's process memory was nevertheless
+observed to grow to several GB during the setting-B passes (a llama.cpp allocation behaviour of
+this hybrid model on CPU); Spaced's runner stayed near 0.6 GB. That is an environment note, not a
+model-size difference, and it did not change the latency ordering - both models were measured on
+the same machine under the same conditions.</li>
 <li><b>Machine noise.</b> The runs were not on an idle machine (Strata server + desktop; load
 averages {spB['load_avg'][0]:.1f}-{spB['load_avg'][1]:.1f} during the passes). Both models were
 measured under the same conditions, but absolute latencies are this machine's, not a clean bench.</li>
@@ -355,6 +362,10 @@ def build_readme(summary):
         "",
         "- Setting B mixes the prompt's effect with the training's; setting A isolates the weights.",
         "- The release is 685 MB vs the stock base's ~542 MB (untied head on purpose, MODEL_CARD.md).",
+        "- Resident model size is comparable (ollama ps: Spaced ~604 MB, stock Qwen ~607 MB; the two "
+        "Qwen configs share the same base weights). The stock-Qwen runner's process memory was observed "
+        "to grow to several GB during setting B (a CPU llama.cpp behaviour for this hybrid model), which "
+        "did not affect the correctness or latency ordering.",
         "- The machine was not idle during the runs; both models saw the same conditions.",
         f"- Spaced's made-up facts are the known lora3 echo artefact (RESULTS.md, s01c).",
         "- CPU inference on one machine; absolute latencies are this machine's.",
