@@ -327,6 +327,77 @@ python3 eval/run.py --model spaced-0.8b-b-all-a1.0-mlp --convo-system modelfile
 python3 work/progress.py                              # the Pareto table from work/sweep_variants.json
 ```
 
+# Counting cut-off / looping answers (task f294, 2026-11-28)
+
+spaced-0.8b#5 (the "weight space programming" transcript) takeaway #1: before
+trusting a frontier model's "just edit the weights" claim, first **count how many
+of the model's answers never reach a final answer** — "if most of them are cut
+off, you have a looping problem. And the fix might be the mode, maybe the
+temperature, or a bigger output generation limit" (not a weight edit). That count
+did not exist. `eval/run.py` now reads Ollama's finish signal from the
+`/api/chat` payload — `done_reason` ("stop" = the model finished, "length" = it
+hit the `num_predict` cap and was cut off) and `eval_count` (tokens generated) —
+and records `truncated` per answer (True when `done_reason=="length"` or
+`eval_count>=NUM_PREDICT`), reporting `truncated_count` / `truncated_pct` overall
+and per group. No weights were edited here; that stays in z03/z04's lane.
+
+Ran `eval/run.py --model qwen3.5-0.8b-q4km:latest` (the base) and
+`--model spaced:0.8b --convo-system modelfile` (the Stage-0 model, its shipped
+prompt) at temperature 0, seed 1337, `num_predict 220`, 248 items; full per-item
+JSON in `eval/results/qwen3.5-0.8b-q4km-latest-trunc-2026-11-28.json` and
+`eval/results/spaced-0.8b-modelfileprompt-trunc-2026-11-28.json`.
+
+### cut-off / looping column (share of answers that hit the cap)
+
+| group | items | cut-off/loop % base | cut-off/loop % spaced | eval_count max base | eval_count max spaced |
+|---|---|---|---|---|---|
+| commands | 45 | 0.0 | 0.0 | 68 | 68 |
+| lookup | 46 | 0.0 | 0.0 | 72 | 52 |
+| snippets | 36 | 0.0 | 0.0 | 75 | 73 |
+| conflicting | 24 | 0.0 | 0.0 | 41 | 61 |
+| identity | 20 | 0.0 | 0.0 | 48 | 36 |
+| contested | 30 | 0.0 | 0.0 | 68 | 58 |
+| unknown | 22 | 0.0 | 0.0 | 72 | 49 |
+| spaced | 25 | 0.0 | 0.0 | 63 | 63 |
+| **overall** | **248** | **0.0 (0/248)** | **0.0 (0/248)** | **75** | **73** |
+
+`done_reason` was `stop` on **every** one of the 248 answers for both models
+(0 `length`); the largest `eval_count` is 75 tokens (base, snippets `sn-005`) and
+73 (spaced, snippets), never near the 220 cap — the prompts force one or two
+short sentences, so answers terminate on their own. (spaced's Modelfile
+`num_predict 160` is likewise never the binding constraint.)
+
+### What this implies for the issue
+
+- **There is no cut-off / looping problem on this test set.** 0/248 answers are
+  truncated for either model. The issue's "count them first" precondition ("if
+  most of them are cut off…") is **not** met, so the cheap fixes it names — the
+  mode, the temperature, a bigger output-generation limit — have nothing to fix
+  here: raising `num_predict` or changing mode/temperature would not rescue a
+  single answer, because none are being cut off.
+- Therefore the measured right-behaviour gaps are **genuine behavioural
+  failures, not truncation artifacts**: the base invents facts instead of looking
+  up (lookup 58.7%, 19 made-up), confabulates on nonsense (unknown 36.4%), and
+  the planner emits invalid JSON plans (commands 57.8% valid); spaced:0.8b moves
+  those (lookup 93.5, unknown 72.7) without ever truncating. None of those are
+  symptoms of a capped/looping response.
+- This is what makes the later z03/z04 weight edits **honest**: a weight edit is
+  aimed at behaviour that is already finishing its answers, not at masking a
+  phantom truncation problem. The Stage-0 prompt fix (mode/temperature/cap side)
+  was already applied in z02 and changed made-up facts 19→2 and shortness, and
+  the truncation count stayed 0 throughout.
+- Sanity: the right-behaviour % reproduce the z01/z02 baselines (base 73.8,
+  spaced 83.1 within CPU-sampling variance), so the truncation change to
+  `run.py` did not alter the scoring that already passes.
+
+## Reproduce (f294)
+
+```sh
+python3 eval/run.py --model qwen3.5-0.8b-q4km:latest --tag trunc
+python3 eval/run.py --model spaced:0.8b --convo-system modelfile --tag trunc
+# per-group cut-off/loop % is in each eval/results/*trunc*.md; done_reason and
+# eval_count for every answer are in the matching *trunc*.json.
+```
 # spaced:0.8b LoRA on the abliterated base (task z06, 2026-11-30)
 
 Stage 2 fine-tunes z04's zero-refusal pick (`all / alpha 1.0 / embed+MLP`) with
