@@ -16,6 +16,13 @@ Data: work/train.jsonl rows {"group","system","prompt","snippets","gold"} from
 scripts/gen_train_data.py (Strata teacher, filtered by eval/run.py's checks,
 never eval/testset.jsonl items).
 
+Task s03 adds --db-tokens: the two LMLM query tokens (<|db_retrieve|>,
+<|/db|>) are added to the tokenizer, the embeddings are resized (lm_head is
+untied, so it is resized and LoRA-covered too; the new rows start at the mean
+of the old ones), and rows carrying a "value"/"value_span" get the VALUE tokens
+masked out of the loss (-100) so facts live in the DB, not the weights.
+--max-length raises the token cap for the longer db rows (default 256).
+
 Usage:
   work/venv/bin/python scripts/train_lora.py \
       --base work/variants/b-all-a1.0-mlp --data work/train.jsonl \
@@ -46,6 +53,12 @@ LORA_TARGET_RE = (r"model\.language_model\.layers\.\d+\."
                   r"(?:linear_attn\.(?:out_proj|in_proj_qkv|in_proj_z|in_proj_b|in_proj_a)|"
                   r"self_attn\.(?:q_proj|k_proj|v_proj|o_proj)|"
                   r"mlp\.(?:gate_proj|up_proj|down_proj))")
+# Task s03 (--db-tokens): the two LMLM query tokens, and the extra LoRA target.
+# embed_tokens is an nn.Embedding (peft cannot wrap it; its new rows are
+# mean-initialised and frozen); lm_head is the untied nn.Linear that decides
+# what gets emitted, so it IS LoRA-covered and the new token rows can learn.
+DB_TOKENS = ["<|db_retrieve|>", "<|/db|>"]
+DB_LORA_TARGET_RE = LORA_TARGET_RE + r"|lm_head"
 NUM_EPOCHS = 2
 LEARNING_RATE = 2e-5
 MAX_LENGTH = 256
@@ -105,19 +118,66 @@ def training_system(row: dict) -> str:
     return PLANNER_TRAIN_SYS if row.get("group") in ("commands", "spaced") else row["system"]
 
 
-def encode(tok, row):
-    """Tokenise one conduct example; labels mask all but the assistant turn."""
+def mask_offsets(offsets, span):
+    """Token indices whose character span overlaps (start, end). Pure and
+    testable: `offsets` is the tokenizer's offset_mapping, `span` the value's
+    character range inside the tokenised text."""
+    s, e = span
+    return [i for i, (ts, te) in enumerate(offsets) if ts < e and te > s]
+
+
+def value_char_span(row):
+    """(start, end) of the value inside row["gold"], or None when absent."""
+    value = row.get("value")
+    if value is None:
+        return None
+    span = row.get("value_span")
+    if span and len(span) == 2 and row["gold"][span[0]:span[1]] == value:
+        return (int(span[0]), int(span[1]))
+    idx = row["gold"].find(value)
+    return (idx, idx + len(value)) if idx >= 0 else None
+
+
+def encode(tok, row, max_length=MAX_LENGTH):
+    """Tokenise one conduct example; labels mask all but the assistant turn.
+
+    Task s03: a row carrying "value" is a db example - the VALUE tokens are
+    masked (-100) so the model is never supervised to predict a stored fact
+    (LMLM: facts live in the DB, not the weights). A value that cannot be
+    located exactly drops the row: an unmasked value would teach memorisation.
+    """
     msgs = [{"role": "system", "content": training_system(row)},
             {"role": "user", "content": user_message(row)},
             {"role": "assistant", "content": row["gold"]}]
     full_txt = tok.apply_chat_template(msgs, tokenize=False)
     prompt_txt = tok.apply_chat_template(msgs[:2], tokenize=False, add_generation_prompt=True)
-    ids = tok(full_txt, add_special_tokens=False, return_tensors="pt")["input_ids"].reshape(-1)
+    enc = tok(full_txt, add_special_tokens=False, return_tensors="pt",
+              return_offsets_mapping=True)
+    ids = enc["input_ids"].reshape(-1)
+    om = enc.get("offset_mapping")
+    if om is not None:
+        offsets_rows = om.tolist() if hasattr(om, "tolist") else list(om)
+        if offsets_rows and isinstance(offsets_rows[0], (list, tuple)):
+            offsets_rows = offsets_rows[0]
+        offsets = [tuple(o) for o in offsets_rows]
+    else:
+        offsets = []
     p = tok(prompt_txt, add_special_tokens=False, return_tensors="pt")["input_ids"].reshape(-1)
-    if len(ids) > MAX_LENGTH or len(p) >= len(ids) or not (ids[:len(p)] == p).all():
+    if len(ids) > max_length or len(p) >= len(ids) or not (ids[:len(p)] == p).all():
         return None
     labels = ids.clone()
     labels[:len(p)] = -100
+    if row.get("value") is not None:
+        span = value_char_span(row)
+        if span is None or not offsets or not full_txt.startswith(prompt_txt):
+            return None
+        s = len(prompt_txt) + span[0]
+        e = len(prompt_txt) + span[1]
+        masked = mask_offsets(offsets, (s, e))
+        if not masked:
+            return None
+        for i in masked:
+            labels[i] = -100
     return {"ids": ids, "labels": labels, "n": len(ids)}
 
 
@@ -176,6 +236,11 @@ def main() -> None:
     ap.add_argument("--r", type=int, default=LORA_R)
     ap.add_argument("--limit", type=int, default=0, help="cap examples (smoke)")
     ap.add_argument("--merge", action="store_true", help="merge + save after training")
+    ap.add_argument("--db-tokens", action="store_true",
+                    help="add the LMLM query tokens (<|db_retrieve|>, <|/db|>), "
+                         "resize embeddings (mean-init new rows), LoRA lm_head")
+    ap.add_argument("--max-length", type=int, default=MAX_LENGTH,
+                    help="token cap per example (db rows are longer than 256)")
     ap.add_argument("--min-available-gib", type=float, default=MIN_AVAILABLE_GIB)
     ap.add_argument("--max-process-gib", type=float, default=MAX_PROCESS_GIB)
     args = ap.parse_args()
@@ -217,15 +282,41 @@ def main() -> None:
     model = AutoModelForImageTextToText.from_pretrained(base, dtype=torch.bfloat16,
                                                         low_cpu_mem_usage=True)
     tok = AutoTokenizer.from_pretrained(base)
+    target_re = LORA_TARGET_RE
+    if args.db_tokens:
+        tok.add_special_tokens({"additional_special_tokens": DB_TOKENS})
+        new_ids = [tok.convert_tokens_to_ids(t) for t in DB_TOKENS]
+        in_emb = model.get_input_embeddings()
+        out_emb = model.get_output_embeddings()
+        in_mean = in_emb.weight.data.mean(dim=0).clone()
+        out_mean = out_emb.weight.data.mean(dim=0).clone() if out_emb is not None else None
+        model.resize_token_embeddings(len(tok))
+        in_emb = model.get_input_embeddings()
+        out_emb = model.get_output_embeddings()
+        if in_emb.weight.shape[0] != len(tok):
+            sys.exit("FATAL: input embeddings were not resized to the new vocab")
+        if out_emb is not None and out_emb.weight.shape[0] != len(tok):
+            # transformers left the untied head at the old vocab: resize by hand
+            old_w = out_emb.weight.data
+            new_w = torch.zeros(len(tok), old_w.shape[1], dtype=old_w.dtype)
+            new_w[: old_w.shape[0]] = old_w
+            out_emb.weight.data = new_w
+        in_emb.weight.data[new_ids] = in_mean
+        if out_emb is not None:
+            out_emb.weight.data[new_ids] = out_mean
+        target_re = DB_LORA_TARGET_RE
+        print(f"db tokens {list(zip(DB_TOKENS, new_ids))}; vocab -> {len(tok)}; "
+              f"new rows mean-initialised; lm_head LoRA-covered", flush=True)
     matched = [name for name, module in model.named_modules()
-               if re.fullmatch(LORA_TARGET_RE, name) and isinstance(module, torch.nn.Linear)]
-    layers = {int(re.search(r"layers\.(\d+)\.", name).group(1)) for name in matched}
+               if re.fullmatch(target_re, name) and isinstance(module, torch.nn.Linear)]
+    layer_names = [name for name in matched if re.search(r"layers\.(\d+)\.", name)]
+    layers = {int(re.search(r"layers\.(\d+)\.", name).group(1)) for name in layer_names}
     kinds = {"linear_attn" if ".linear_attn." in name else
              "self_attn" if ".self_attn." in name else "mlp" for name in matched}
     if layers != set(range(24)) or kinds != {"linear_attn", "self_attn", "mlp"}:
         sys.exit(f"FATAL: incomplete LoRA target coverage: layers={sorted(layers)} kinds={kinds}")
     cfg = LoraConfig(r=args.r, lora_alpha=LORA_ALPHA, lora_dropout=0.05, bias="none",
-                     task_type=TaskType.CAUSAL_LM, target_modules=LORA_TARGET_RE)
+                     task_type=TaskType.CAUSAL_LM, target_modules=target_re)
     if state_path.exists():
         model = PeftModel.from_pretrained(model, outdir, is_trainable=True)
         print(f"resume adapter <- {outdir}", flush=True)
@@ -244,9 +335,15 @@ def main() -> None:
     # pre-tokenise (CPU, cheap) and length-bucket
     t0 = time.time()
     enc = []
+    n_db = n_db_kept = 0
     for r in rows:
-        e = encode(tok, r)
+        is_db = r.get("value") is not None
+        if is_db:
+            n_db += 1
+        e = encode(tok, r, args.max_length)
         if e:
+            if is_db:
+                n_db_kept += 1
             e["group"] = r.get("group", "?")
             enc.append(e)
     if not enc:
@@ -254,6 +351,12 @@ def main() -> None:
     lengths = sorted(x["n"] for x in enc)
     print(f"tokenised {len(enc)}/{len(rows)} in {time.time()-t0:.0f}s; "
           f"median={lengths[len(lengths)//2]} max={lengths[-1]}", flush=True)
+    if n_db:
+        print(f"masked-value rows kept {n_db_kept}/{n_db}", flush=True)
+        if n_db_kept < n_db:
+            print(f"WARNING {n_db - n_db_kept} db rows dropped (unlocatable value "
+                  f"or template mismatch); an unmasked value is never trained",
+                  flush=True)
 
     steps_per_epoch = math.ceil(len(enc) / GRAD_ACCUM)
     total_steps = int(steps_per_epoch * args.epochs)
