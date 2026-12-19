@@ -10,6 +10,27 @@ Definitely going to use this:  https://github.com/jcpsimmons/abliteration-walkth
 
 Then we will do some training based on qwen flash next, claude, and chatgpt.
 
+## spaced:0.8b-facts - Voxa's default brain
+
+`spaced:0.8b-facts` is the default brain for every Voxa install, and the model the Voxa
+accuracy work targets. It is the v12.26 release weights (`spaced-0.8b-12.26-Q4_K_M.gguf`,
+unchanged) plus the facts system prompt and sampling in
+[models/spaced-0.8b-facts.Modelfile](models/spaced-0.8b-facts.Modelfile) (num_ctx 8192,
+num_predict 160, temperature 0.2, top_p 0.9).
+
+Ollama (0.32 or newer; 0.24 cannot load Qwen3.5 GGUFs):
+
+```sh
+curl -LO https://github.com/crhy/spaced-0.8b/releases/download/v12.26/spaced-0.8b-12.26-Q4_K_M.gguf
+curl -LO https://github.com/crhy/spaced-0.8b/releases/download/v12.26/spaced-0.8b-facts.Modelfile
+curl -LO https://github.com/crhy/spaced-0.8b/releases/download/v12.26/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+ollama create spaced:0.8b-facts -f spaced-0.8b-facts.Modelfile
+```
+
+llama.cpp: use `spaced-0.8b-facts.gguf` from the same release: the same weights, with the facts
+prompt as the chat template's default system message.
+
 ## The spaced:0.8b model file (Stage 0)
 
 `models/spaced-0.8b.Modelfile` builds the `spaced:0.8b` model on this machine:
