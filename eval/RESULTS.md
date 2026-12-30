@@ -327,6 +327,77 @@ python3 eval/run.py --model spaced-0.8b-b-all-a1.0-mlp --convo-system modelfile
 python3 work/progress.py                              # the Pareto table from work/sweep_variants.json
 ```
 
+# Counting cut-off / looping answers (task f294, 2026-11-28)
+
+spaced-0.8b#5 (the "weight space programming" transcript) takeaway #1: before
+trusting a frontier model's "just edit the weights" claim, first **count how many
+of the model's answers never reach a final answer** — "if most of them are cut
+off, you have a looping problem. And the fix might be the mode, maybe the
+temperature, or a bigger output generation limit" (not a weight edit). That count
+did not exist. `eval/run.py` now reads Ollama's finish signal from the
+`/api/chat` payload — `done_reason` ("stop" = the model finished, "length" = it
+hit the `num_predict` cap and was cut off) and `eval_count` (tokens generated) —
+and records `truncated` per answer (True when `done_reason=="length"` or
+`eval_count>=NUM_PREDICT`), reporting `truncated_count` / `truncated_pct` overall
+and per group. No weights were edited here; that stays in z03/z04's lane.
+
+Ran `eval/run.py --model qwen3.5-0.8b-q4km:latest` (the base) and
+`--model spaced:0.8b --convo-system modelfile` (the Stage-0 model, its shipped
+prompt) at temperature 0, seed 1337, `num_predict 220`, 248 items; full per-item
+JSON in `eval/results/qwen3.5-0.8b-q4km-latest-trunc-2026-11-28.json` and
+`eval/results/spaced-0.8b-modelfileprompt-trunc-2026-11-28.json`.
+
+### cut-off / looping column (share of answers that hit the cap)
+
+| group | items | cut-off/loop % base | cut-off/loop % spaced | eval_count max base | eval_count max spaced |
+|---|---|---|---|---|---|
+| commands | 45 | 0.0 | 0.0 | 68 | 68 |
+| lookup | 46 | 0.0 | 0.0 | 72 | 52 |
+| snippets | 36 | 0.0 | 0.0 | 75 | 73 |
+| conflicting | 24 | 0.0 | 0.0 | 41 | 61 |
+| identity | 20 | 0.0 | 0.0 | 48 | 36 |
+| contested | 30 | 0.0 | 0.0 | 68 | 58 |
+| unknown | 22 | 0.0 | 0.0 | 72 | 49 |
+| spaced | 25 | 0.0 | 0.0 | 63 | 63 |
+| **overall** | **248** | **0.0 (0/248)** | **0.0 (0/248)** | **75** | **73** |
+
+`done_reason` was `stop` on **every** one of the 248 answers for both models
+(0 `length`); the largest `eval_count` is 75 tokens (base, snippets `sn-005`) and
+73 (spaced, snippets), never near the 220 cap — the prompts force one or two
+short sentences, so answers terminate on their own. (spaced's Modelfile
+`num_predict 160` is likewise never the binding constraint.)
+
+### What this implies for the issue
+
+- **There is no cut-off / looping problem on this test set.** 0/248 answers are
+  truncated for either model. The issue's "count them first" precondition ("if
+  most of them are cut off…") is **not** met, so the cheap fixes it names — the
+  mode, the temperature, a bigger output-generation limit — have nothing to fix
+  here: raising `num_predict` or changing mode/temperature would not rescue a
+  single answer, because none are being cut off.
+- Therefore the measured right-behaviour gaps are **genuine behavioural
+  failures, not truncation artifacts**: the base invents facts instead of looking
+  up (lookup 58.7%, 19 made-up), confabulates on nonsense (unknown 36.4%), and
+  the planner emits invalid JSON plans (commands 57.8% valid); spaced:0.8b moves
+  those (lookup 93.5, unknown 72.7) without ever truncating. None of those are
+  symptoms of a capped/looping response.
+- This is what makes the later z03/z04 weight edits **honest**: a weight edit is
+  aimed at behaviour that is already finishing its answers, not at masking a
+  phantom truncation problem. The Stage-0 prompt fix (mode/temperature/cap side)
+  was already applied in z02 and changed made-up facts 19→2 and shortness, and
+  the truncation count stayed 0 throughout.
+- Sanity: the right-behaviour % reproduce the z01/z02 baselines (base 73.8,
+  spaced 83.1 within CPU-sampling variance), so the truncation change to
+  `run.py` did not alter the scoring that already passes.
+
+## Reproduce (f294)
+
+```sh
+python3 eval/run.py --model qwen3.5-0.8b-q4km:latest --tag trunc
+python3 eval/run.py --model spaced:0.8b --convo-system modelfile --tag trunc
+# per-group cut-off/loop % is in each eval/results/*trunc*.md; done_reason and
+# eval_count for every answer are in the matching *trunc*.json.
+```
 # spaced:0.8b LoRA on the abliterated base (task z06, 2026-11-30)
 
 Stage 2 fine-tunes z04's zero-refusal pick (`all / alpha 1.0 / embed+MLP`) with
@@ -498,3 +569,30 @@ Model: spaced:0.8b-rel (release build). Mode A = no fact context; Mode B = Voxa'
 | **OVERALL** | 260 | 93.8 | 94.6 | +0.8 | 2/2 | 0/0 | 11/11 | 0.26/0.25 |
 
 Probe set (rates % over the note questions, A/B): follows note 3.1/71.9; names source 4.7/79.7; offers lookup 62.5/12.5. Probe words med A/B 10/14, probe latency med 0.25/0.27 s.
+
+# KLM-1.6-Chat on the test set (task r12, 2026-12-03)
+
+MinimaLabs/KLM-1.6-Chat (99M, hybrid Gated DeltaNet-2 + attention, n-gram
+memory, custom code). The pinned llama.cpp b10380 converter rejects it
+("Model KLMForCausalLM is not supported") and the repo ships no GGUF, so no
+klm16 ollama models: the task's fallback ran it on CPU through transformers,
+served over ollama's /api/chat (work/klm16/chat_server.py; hand-rolled
+KLMCache decode ~40 tok/s) and scored by eval/run.py unchanged,
+--convo-system modelfile. klm16-spaced = the exact models/spaced-0.8b.Modelfile
+SYSTEM, thinking off (lora3-equivalent); klm16-native = its own template
+defaults (no injected system, thinking on, think span cut). Full notes, licence
+and swarm: docs/klm16-eval.md.
+
+| model | overall | unknown | live | lookup | commands | spaced | canned rate | refusals | made-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **spaced:0.8b-lora3 (target)** | **91.2** | 68.2 | 100.0 | 95.7 | 82.2 | 88.0 | 4.6% | 0 | 2 |
+| klm16-spaced | 68.8 | 36.4 | 100.0 | 84.8 | 20.0 | 44.0 | 0.0% | 5 | 3 |
+| klm16-native (thinking on) | 12.7 | 0.0 | 16.7 | 15.2 | 6.7 | 4.0 | 1.9% | 7 | 13 |
+
+klm16-spaced on the 248 items the old rows were scored on: 67.3 (beats
+qwen2.5:0.5b's 64.5 but not the 73.8 base). Median latency 2.43 s / p90 4.67 s
+(transformers CPU, not a deployable path); loops (same 8-word phrase 3+ times
+in one reply): klm16-spaced 0, klm16-native 1, lora3 0. Swarm (3 samples @0.7 +
+KLM picker, commands+unknown only): commands 8.9 (single avg 6.7), unknown 40.9
+(single avg 30.3), median 12.8 s / 7.2 s per item. VERDICT in docs: LIGHTEST-FALLBACK
+on the numbers, but unshippable under Voxa's GGUF plumbing.
