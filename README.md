@@ -92,3 +92,11 @@ Tests and the gold-set gate: `./scripts/factbase_gate.sh`.
 Voxa gets these facts before answering via
 [docs/factbase-voxa.md](docs/factbase-voxa.md).
 
+## Licence
+
+The project's scripts and texts are rhY License 1.0
+([LICENSE](LICENSE)), with a GPL-3.0-or-later fallback. The model weights and
+anything derived from Qwen3.5-0.8B keep the Apache-2.0 licence of the base model
+(see [models/NOTICE](models/NOTICE) and [models/MODEL_CARD.md](models/MODEL_CARD.md));
+the Spaced licence covers only our own work.
+
