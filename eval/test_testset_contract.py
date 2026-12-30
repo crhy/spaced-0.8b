@@ -24,7 +24,8 @@ import build_testset as bt  # noqa: E402
 KEYS = {"id", "group", "prompt", "snippets", "expect", "checks", "not_say", "gold"}
 ID_RE = re.compile(r"^[a-z]+-[0-9]{2,3}$")
 COUNTS = {"lookup": 46, "commands": 45, "snippets": 36, "contested": 30,
-          "spaced": 25, "conflicting": 24, "unknown": 22, "identity": 20}
+          "spaced": 25, "conflicting": 24, "unknown": 22, "identity": 20,
+          "live-2026-11-30": 12}
 PATTERNS = ("require_all", "require_any", "forbid_any")
 
 
@@ -106,7 +107,7 @@ class TestTestsetContract(unittest.TestCase):
 
     def test_drift_lock(self):
         self.assertEqual(drift_failures(gen_lines(), self.committed), [])
-        self.assertEqual(len(self.items), 248)
+        self.assertEqual(len(self.items), 260)
 
     def test_item_contract(self):
         self.assertEqual(item_contract_failures(self.items), [])

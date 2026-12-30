@@ -5,7 +5,7 @@ run.py is the module that produces every number in eval/RESULTS.md, yet no
 test_run.py existed: test_scoring.py pins the scorers and f312's
 test_compare_halves.py pins the split compare_halves.py re-implements, but the
 runner's own end-to-end reporting - the --dry-run self-scoring of the gold
-answers (needs NO Ollama/network), the --half A/B subsetting (125/123 over 248
+answers (needs NO Ollama/network), the --half A/B subsetting (131/129 over 260
 ids, cross-checked against compare_halves.py's own map, never re-derived
 here), the --limit N cap (it must SLICE, in order), the
 right_pct = round(100*sum(passed)/n,1) roll-up it writes (recomputed from the
@@ -37,7 +37,7 @@ REPO = os.path.dirname(HERE)
 RUN = os.path.join(HERE, "run.py")
 PY = "/usr/bin/python3"
 
-N_ITEMS, N_GROUPS, N_A, N_B = 248, 8, 125, 123
+N_ITEMS, N_GROUPS, N_A, N_B = 260, 9, 131, 129
 
 
 def committed_items():
@@ -191,7 +191,7 @@ def tampered_scratch(old, new, testset_items=None):
 
 
 class TestDryRunFullSet(unittest.TestCase):
-    """(a) --dry-run on the committed testset scores all 248 ids and its
+    """(a) --dry-run on the committed testset scores all 260 ids and its
     written right_pct is exactly the roll-up of its own rows."""
 
     @classmethod
@@ -205,7 +205,7 @@ class TestDryRunFullSet(unittest.TestCase):
     def tearDownClass(cls):
         cls.out.cleanup()
 
-    def test_all_248_ids_scored_offline(self):
+    def test_all_260_ids_scored_offline(self):
         self.assertEqual(len(self.items), N_ITEMS)
         self.assertEqual({it["group"] for it in self.items},
                          set(self.payload["summary"]["groups"]))
@@ -219,8 +219,8 @@ class TestDryRunFullSet(unittest.TestCase):
 
 
 class TestHalfPartition(unittest.TestCase):
-    """(b) --half A/B == 125/123 ids cross-checked against compare_halves.py's
-    implementation; no overlap, union = all 248."""
+    """(b) --half A/B == 131/129 ids cross-checked against compare_halves.py's
+    implementation; no overlap, union = all 260."""
 
     @classmethod
     def setUpClass(cls):
@@ -241,7 +241,7 @@ class TestHalfPartition(unittest.TestCase):
         for out in cls.outs:
             out.cleanup()
 
-    def test_halves_are_125_123_partition_per_compare_halves(self):
+    def test_halves_are_131_129_partition_per_compare_halves(self):
         self.assertEqual(half_violations(self.sets["A"], self.sets["B"],
                                          self.items, self.ch), [])
 

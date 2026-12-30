@@ -4,15 +4,15 @@
 compare_halves.py builds the A/B split with its own 6-line loop and silently
 duplicates eval/run.py's --half selection (run.py:357-361, same
 `"A" if c % 2 == 0 else "B"` over per-group occurrence counters). Its numbers
-fill the halves table of eval/RESULTS.md (A 125, B 123, full 248). If either
+fill the halves table of eval/RESULTS.md (A 131, B 129, full 260). If either
 side changes the rule - count by file order, flip the parity, count by id - the
 tuning half and the held-out half stop being the same split while the table
 keeps printing as if they matched. This test pins the split (per-group
-alternating, first occurrence in A), the whole-set counts (A=125 / B=123 over
-248 items in 8 groups), the exact once-each id coverage, and the stats() math
+alternating, first occurrence in A), the whole-set counts (A=131 / B=129 over
+260 items in 9 groups), the exact once-each id coverage, and the stats() math
 (right = 100*sum(passed)/n, median over NON-ZERO latency_s), then cross-checks
 the OTHER implementation offline (`run.py --dry-run --half A/B` id sets == the
-compare_halves A/B sets, union = all 248 ids, no overlap). Tamper self-tests on
+compare_halves A/B sets, union = all 260 ids, no overlap). Tamper self-tests on
 scratch copies prove the guard is not vacuous.
 Hermetic: no model, Ollama, network; scratch dirs via tempfile, cleaned up.
 Run: python3 eval/test_compare_halves.py
@@ -30,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SOURCE = os.path.join(HERE, "compare_halves.py")
 
-N_ITEMS, N_GROUPS, N_A, N_B = 248, 8, 125, 123
+N_ITEMS, N_GROUPS, N_A, N_B = 260, 9, 131, 129
 
 # stats() fixture rows: one failing row, latencies 0/0.2/0.4/0 ->
 # right = 100*3/4 = 75.0, median over non-zero latencies = 0.3
@@ -116,7 +116,7 @@ def split_violations(half, items):
 
 
 def count_violations(half, items):
-    """(b) whole-set counts exactly A=125 / B=123 over 248 items in 8 groups."""
+    """(b) whole-set counts exactly A=131 / B=129 over 260 items in 9 groups."""
     fails = []
     a = sum(1 for v in half.values() if v == "A")
     b = sum(1 for v in half.values() if v == "B")
@@ -166,7 +166,7 @@ class TestCompareHalvesContract(unittest.TestCase):
     def test_split_is_per_group_alternating(self):
         self.assertEqual(split_violations(self.ch.half, self.items), [])
 
-    def test_counts_are_125_123_over_248_in_8_groups(self):
+    def test_counts_are_131_129_over_260_in_9_groups(self):
         self.assertEqual(count_violations(self.ch.half, self.items), [])
 
     def test_first_occurrences_match_measured_split(self):

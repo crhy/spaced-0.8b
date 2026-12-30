@@ -5,7 +5,7 @@ f303 (test_testset_contract.py) and f306 (test_tools_contract.py) read the
 committed eval/testset.jsonl, so neither notices if that artifact drifts from
 its generator: a hand-edit to the file, or a refactor of build_testset.py that
 drops/reorders an item, passes unnoticed. This locks the generator itself:
-bt.ITEMS is the documented eight-group concatenation (248 unique ids), its
+bt.ITEMS is the documented nine-group concatenation (260 unique ids), its
 ordered id list equals the committed file's, every generated item serializes
 byte-for-byte to its committed line, and each item carries the documented keys
 with a known group. Tamper self-tests prove the guard is not vacuous.
@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 import build_testset as bt  # noqa: E402
 
 GROUPS = ("commands", "lookup", "snippets", "conflicting", "identity",
-          "contested", "unknown", "spaced")
+          "contested", "unknown", "spaced", "live-2026-11-30")
 REQUIRED = ("id", "group", "prompt", "snippets", "expect", "checks", "not_say")
 DOCUMENTED = set(REQUIRED) | {"gold"}
 
@@ -34,15 +34,15 @@ def committed_lines():
 
 def documented_concat():
     return (bt.COMMANDS + bt.LOOKUPS + bt.SNIPPETS + bt.CONFLICTS +
-            bt.IDENTITY + bt.CONTESTED + bt.UNKNOWN + bt.SPACED)
+            bt.IDENTITY + bt.CONTESTED + bt.UNKNOWN + bt.SPACED + bt.LIVE)
 
 
 def shape_failures(items):
     fails = []
     if list(items) != documented_concat():
         fails.append("ITEMS is not the documented eight-group concatenation")
-    if len(items) != 248:
-        fails.append("len(ITEMS) %d != 248" % len(items))
+    if len(items) != 260:
+        fails.append("len(ITEMS) %d != 260" % len(items))
     ids = [it["id"] for it in items]
     if len(set(ids)) != len(ids):
         fails.append("duplicate ids in ITEMS")

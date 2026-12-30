@@ -10,7 +10,7 @@ rule back to the model. Locks the directive set (FROM + SYSTEM + exactly the
 four PARAMETER lines with the measured values), the no TEMPLATE/STOP/MESSAGE
 facts this ollama 0.32 forced on the file, that every rule sentence occurs
 EXACTLY ONCE, the four rules' key phrases, the eight Question/Voxa worked
-examples, the Stage 0 FROM base, and eval/run.py's --convo-system modelfile
+examples, the release GGUF FROM base, and eval/run.py's --convo-system modelfile
 contract (system_for() returns "" for a conversation group, so the file IS the
 prompt the model hears; its CONVERSATION_SYSTEM is the same contract in the
 other mode). Tamper self-tests on scratch copies under build/modelfile-tamper/
@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 import run as rn  # noqa: E402
 
 LITERAL_N = "\\n"  # the file is one quoted line: its prompt lines are \n escapes
-BASE_PREFIX = "qwen3.5-0.8b-q4km"
+BASE_PREFIX = "./spaced-0.8b-12.26-Q4_K_M.gguf"
 PARAMS = {"temperature": "0.2", "top_p": "0.9", "num_predict": "160", "num_ctx": "4096"}
 FORBIDDEN = ("TEMPLATE", "STOP", "MESSAGE")
 N_EXAMPLES = 8
@@ -121,7 +121,7 @@ def base_failures(dirs):
     if len(froms) != 1:
         return ["%d FROM lines, want exactly 1" % len(froms)]
     if not froms[0].startswith(BASE_PREFIX):
-        return ["FROM %r is not the Stage 0 base %s" % (froms[0], BASE_PREFIX)]
+        return ["FROM %r is not the release base %s" % (froms[0], BASE_PREFIX)]
     return []
 
 
@@ -200,7 +200,7 @@ class TestModelfileContract(_ModelFileCase):
     def test_eight_question_voxa_worked_examples(self):
         self.assertEqual(example_failures(self.sysv), [])
 
-    def test_from_is_the_stage_zero_base(self):
+    def test_from_is_the_release_base(self):
         self.assertEqual(base_failures(self.dirs), [])
 
     def test_run_py_modelfile_mode_agrees(self):

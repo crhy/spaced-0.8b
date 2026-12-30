@@ -9,7 +9,7 @@ identity/contested/unknown/spaced items (a word-boundary grep over every
 eval/test_*.py shows zero refs to plan_item, steps_any, lk, sn, cf, idn, ct,
 un, spd_fact, spd_fact2). A regression in an id prefix, an id offset, a group
 name, a checks default or an extra_forbid order would silently change how the
-248 items are scored. This locks what each helper contributes, at values
+260 items are scored. This locks what each helper contributes, at values
 measured on the tip: plan_item (item keys, the checks dict, defaults min 1 /
 max 6 / max_words 160 / match_all False, plan_tools_allowed only when tools
 given), steps_any (args default, tools list copied), lk/sn/cf/idn (ids
